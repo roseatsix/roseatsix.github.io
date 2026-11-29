@@ -167,8 +167,8 @@ Appearance has four themes: Rose (the original), Dawn (the "six": a sun rising
 over hills on the hub, Bricolage Grotesque titles, Figtree text, sun marks;
 palettes Sunrise, Tide, Dusk and Pine), Slate (Plus Jakarta Sans, crisp, one
 bright accent) and Paper (id `beacon`; warm paper, Newsreader titles,
-Atkinson Hyperlegible Next text, one quiet accent, and an ink drawing of a
-notebook, pen and coffee on the hub). `assets/js/theme-boot.js` holds `STYLES` (fonts, app icon,
+Atkinson Hyperlegible Next text, one quiet accent, semi-bold titles, and on the hub an abstract ink drawing:
+a brush circle over faint contour lines, with a small red seal). `assets/js/theme-boot.js` holds `STYLES` (fonts, app icon,
 manifest, favicon) and the palettes (each belongs to one style); it sets
 `data-style` on `<html>`, loads the theme's fonts, swaps the icon links and the
 small `#blossom` mark (the rose brand mark stays and takes the palette's

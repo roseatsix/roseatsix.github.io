@@ -1051,7 +1051,7 @@ body.has-highlights .hero .lede { display: none; }
 :root[data-style="beacon"] {
   --font-display: "Newsreader", Georgia, "Times New Roman", serif;
   --font-body: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --display-weight: 450;
+  --display-weight: 600;
   --display-var: normal;
   --radius-lg: 14px;
   --radius: 12px;
@@ -1148,19 +1148,19 @@ body.has-highlights .hero .lede { display: none; }
   :root[data-style="dawn"] .horizon { width: 56%; }
 }
 
-/* Paper's illustration: an ink drawing of an open notebook, a pen and a coffee */
+/* Paper's illustration: abstract ink, a brush circle over faint contour
+   lines, large and quiet enough to sit behind the greeting */
 .inkwork { display: none; }
-:root[data-style="beacon"] .inkwork { display: block; position: absolute; right: 10px; bottom: 6px; width: 330px; height: auto; pointer-events: none; }
-@media (min-width: 900px) { :root[data-style="beacon"] .inkwork { width: 360px; right: 18px; bottom: 12px; } }
-.inkwork .ink { fill: none; stroke: color-mix(in oklab, var(--text) 62%, var(--surface)); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.inkwork .ink.thin { stroke-width: 1.1; stroke: color-mix(in oklab, var(--text) 32%, var(--surface)); }
-.inkwork .ink.pen { stroke-width: 6; stroke: color-mix(in oklab, var(--text) 78%, var(--surface)); }
-.inkwork .page { fill: color-mix(in oklab, var(--text) 3%, var(--surface)); }
-.inkwork .cup { fill: color-mix(in oklab, var(--text) 4%, var(--surface)); }
-.inkwork .ribbon, .inkwork .nib { fill: var(--flower); }
+:root[data-style="beacon"] .inkwork {
+  display: block; position: absolute; right: -70px; top: 50%; width: 640px; height: auto; transform: translateY(-50%);
+  overflow: visible; pointer-events: none;   /* the outer contours run on to the card's edge (it fades out leftwards by itself) */
+}
+.inkwork .contours { fill: none; stroke: color-mix(in oklab, var(--text) 16%, var(--surface)); stroke-width: 1.1; }
+.inkwork .enso { fill: color-mix(in oklab, var(--text) 72%, var(--surface)); opacity: .78; }
+.inkwork .streaks { fill: none; stroke: color-mix(in oklab, var(--text) 72%, var(--surface)); stroke-width: 1.4; stroke-linecap: round; opacity: .55; }
+.inkwork .seal { fill: var(--flower); opacity: .85; }
 @media (max-width: 640px) {
-  :root[data-style="beacon"] .hero { padding-bottom: 84px; }
-  :root[data-style="beacon"] .inkwork { width: 46%; right: 8px; bottom: 6px; }
+  :root[data-style="beacon"] .inkwork { width: 520px; right: -190px; top: 46%; opacity: .8; }
 }
 
 /* ---------- shared by the non-Rose themes ---------- */
