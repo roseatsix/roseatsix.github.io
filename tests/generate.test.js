@@ -42,3 +42,26 @@ test('inserted values are escaped for XML', () => {
   const out = E.fillPart('<w:p><w:r><w:t>{{x}}</w:t></w:r></w:p>', () => 'A & B <c>');
   assert.match(out, /A &amp; B &lt;c&gt;/);
 });
+
+test('auto choice: numbers, like tanda but with any threshold', () => {
+  const auto = { from: 'selisih', rules: [{ op: 'gt', value: '0', text: 'naik' }, { op: 'lt', value: '0', text: 'turun' }], otherwise: 'tetap' };
+  assert.equal(E.autoChoice(auto, '1.500'), 'naik');
+  assert.equal(E.autoChoice(auto, -2), 'turun');
+  assert.equal(E.autoChoice(auto, '0'), 'tetap');
+  const grade = { rules: [{ op: 'gte', value: '90', text: 'A' }, { op: 'gte', value: '75', text: 'B' }], otherwise: 'C' };
+  assert.deepEqual([95, 90, 80, 10].map(n => E.autoChoice(grade, n)), ['A', 'A', 'B', 'C']);
+  assert.equal(E.autoChoice(grade, ''), 'C', 'empty never counts as a number');
+});
+
+test('auto choice: text, choices, dates and empty', () => {
+  const status = { rules: [{ op: 'eq', value: 'lunas', text: 'Sudah dibayar' }, { op: 'has', value: 'cicil', text: 'Dibayar bertahap' }, { op: 'empty', text: '-' }], otherwise: 'Belum dibayar' };
+  assert.equal(E.autoChoice(status, 'Lunas'), 'Sudah dibayar');
+  assert.equal(E.autoChoice(status, 'Cicilan 2'), 'Dibayar bertahap');
+  assert.equal(E.autoChoice(status, ''), '-');
+  assert.equal(E.autoChoice(status, 'DP'), 'Belum dibayar');
+  const due = { rules: [{ op: 'lt', value: '01/07/2026', text: 'Semester 1' }], otherwise: 'Semester 2' };
+  assert.equal(E.autoChoice(due, '2026-03-18'), 'Semester 1');
+  assert.equal(E.autoChoice(due, '2026-09-01'), 'Semester 2');
+  assert.equal(E.autoChoice({ rules: [{ op: 'ne', value: '0', text: 'ada' }] }, '5'), 'ada');
+  assert.match(E.autoText({ from: 'selisih', rules: [{ op: 'gt', value: '0', text: 'naik' }], otherwise: 'tetap' }, { selisih: 'Selisih' }), /^From Selisih: is more than 0 → naik; otherwise tetap$/);
+});

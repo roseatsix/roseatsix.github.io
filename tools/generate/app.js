@@ -4,7 +4,8 @@
    Store "docgen" (encrypted, synced):
      tpl:<id>      { name, fileName, size, chunks, fileNamePattern,
                      fields: { <key>: { label, kind, order, inDoc, formats,
-                                        options, formula, maxlen, required } },
+                                        options, formula, auto, maxlen, required } },
+                     (auto: { from, rules: [{ op, value, text }], otherwise }, see engine.js)
                      createdAt, updatedAt }
      bin:<id>:<n>  { data }          the .docx, base64, in chunks
      entry:<id>:<ts> { tpl, ts, values, computed, fileName }
@@ -24,7 +25,8 @@ const store = openStore('docgen');
 const ui = { loaded: false, tpl: null, view: 'form', drafts: {}, filter: '', editFile: null, editor: null };
 let items = new Map();
 
-const KINDS = { text: 'Text', longtext: 'Long text', number: 'Number', date: 'Date', month: 'Month', year: 'Year', choice: 'Choice', formula: 'Formula' };
+const KINDS = { text: 'Text', longtext: 'Long text', number: 'Number', date: 'Date', month: 'Month', year: 'Year', choice: 'Choice', formula: 'Formula', auto: 'Auto choice' };
+const COMPUTED = new Set(['formula', 'auto']);   // filled in by the app, not typed
 const CHUNK = 450000;
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
@@ -161,6 +163,19 @@ function computeAll(t, values, beforeTs) {
     try { const v = get(f.key, false); out[f.key] = v == null ? '' : v; }
     catch (e) { out[f.key] = ''; errors[f.key] = e.message; }
   }
+  // auto choices read another field (typed, a formula, or another auto choice)
+  const pick = (key, depth = 0) => {
+    const f = t.fields[key];
+    if (key in out && f.kind === 'auto') return out[key];
+    if (depth > 20) throw new Error('An auto choice refers to itself');
+    const src = f.auto && t.fields[f.auto.from];
+    const raw = !src ? '' : src.kind === 'formula' ? out[f.auto.from] : src.kind === 'auto' ? pick(f.auto.from, depth + 1) : values[f.auto.from];
+    return (out[key] = E.autoChoice(f.auto, raw));
+  };
+  for (const f of fieldList(t)) {
+    if (f.kind !== 'auto') continue;
+    try { pick(f.key); } catch (e) { out[f.key] = ''; errors[f.key] = e.message; }
+  }
   return { computed: out, errors };
 }
 
@@ -168,6 +183,7 @@ function resolveText(t, values, computed) {
   return (key, formats) => {
     const f = t.fields[key];
     if (!f) return null;                                  // leave unknown placeholders visible
+    if (f.kind === 'auto') return E.formatValue(computed[key], 'text', formats);
     const raw = f.kind === 'formula' ? computed[key] : values[key];
     return E.formatValue(raw, f.kind, formats);
   };
@@ -271,6 +287,7 @@ function inputFor(t, f, value, idPrefix = 'v') {
     case 'year': return `<input class="input" type="number" inputmode="numeric" min="1900" max="2999" ${attrs} value="${esc(v)}">`;
     case 'choice': return `<select class="input" ${attrs}><option value="">Choose…</option>${(f.options || []).map(o => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
     case 'formula': return `<output class="input g-formula" ${attrs}></output>`;
+    case 'auto': return `<output class="input g-formula g-auto" ${attrs}></output>`;
     default: return `<input class="input" ${attrs}${max} value="${esc(v)}" autocomplete="off">`;
   }
 }
@@ -281,7 +298,7 @@ function fieldBlock(t, f, value, prefix) {
     <label class="field g-field ${wide ? 'is-wide' : ''}" data-field-wrap="${f.key}">
       <span class="field-label">${esc(f.label || f.key)}${f.required ? ' <b class="g-req">*</b>' : ''}</span>
       ${inputFor(t, f, value, prefix)}
-      <span class="hint" data-hint="${f.key}">${f.kind === 'formula' ? esc(E.formulaText(f.formula, labelsOf(t))) : ''}</span>
+      <span class="hint" data-hint="${f.key}">${f.kind === 'formula' ? esc(E.formulaText(f.formula, labelsOf(t))) : f.kind === 'auto' ? esc(E.autoText(f.auto, labelsOf(t))) : ''}</span>
     </label>`;
 }
 
@@ -392,13 +409,15 @@ function fieldsView(t) {
               <label class="field"><span class="field-label">Kind</span><select class="input" data-f="kind">${Object.entries(KINDS).map(([k, n]) => `<option value="${k}" ${k === f.kind ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
             </div>
             ${f.kind === 'choice' ? `<label class="field"><span class="field-label">Choices (one per line)</span><textarea class="input" rows="3" data-f="options">${esc((f.options || []).join('\n'))}</textarea></label>` : ''}
+            ${f.kind === 'auto' ? `<div class="g-formula-row"><span class="g-formula-text">${esc(E.autoText(f.auto, labelsOf(t))) || '<em>No rules yet</em>'}</span>
+              <button class="btn btn-ghost btn-sm" type="button" data-rules>${f.auto && f.auto.from ? 'Edit rules' : 'Set up rules'}</button></div>` : ''}
             ${f.kind === 'formula' ? `<div class="g-formula-row"><span class="g-formula-text">${esc(E.formulaText(f.formula, labelsOf(t))) || '<em>No formula yet</em>'}</span>
               <button class="btn btn-ghost btn-sm" type="button" data-build>${f.formula && f.formula.length ? 'Edit formula' : 'Build formula'}</button></div>` : ''}
             ${['text', 'longtext'].includes(f.kind) ? `<label class="field g-max"><span class="field-label">Max characters</span><input class="input" type="number" min="0" data-f="maxlen" value="${f.maxlen || ''}" placeholder="No limit"></label>` : ''}
-            ${f.kind !== 'formula' ? `<label class="check"><input type="checkbox" data-f="required" ${f.required ? 'checked' : ''}><span>Required</span></label>` : ''}
+            ${!COMPUTED.has(f.kind) ? `<label class="check"><input type="checkbox" data-f="required" ${f.required ? 'checked' : ''}><span>Required</span></label>` : ''}
           </li>`).join('')}</ul>
         <button class="btn btn-ghost btn-sm" type="button" data-act="add-formula">${ICON.plus}Add a formula field</button>
-        <p class="hint">Formula fields can also be used only inside other formulas, without appearing in the document.</p>
+        <p class="hint">Formula fields can also be used only inside other formulas, without appearing in the document. An <strong>Auto choice</strong> field fills itself in from another field by rules you set, e.g. from <em>Selisih</em>: more than 0 → "naik", less than 0 → "turun", otherwise "tetap"; or from <em>Status</em>: is "Lunas" → "Sudah dibayar". Choose it as a field's kind.</p>
       </section>
       ${guideHtml()}
     </section>`;
@@ -474,7 +493,7 @@ function readForm(root, t) {
   const v = {};
   root.querySelectorAll('[data-key]').forEach(el => {
     if (el.tagName === 'OUTPUT' || el.tagName === 'BUTTON') return;
-    if (t.fields[el.dataset.key] && t.fields[el.dataset.key].kind !== 'formula') v[el.dataset.key] = el.value.trim();
+    if (t.fields[el.dataset.key] && !COMPUTED.has(t.fields[el.dataset.key].kind)) v[el.dataset.key] = el.value.trim();
   });
   return v;
 }
@@ -484,6 +503,12 @@ function refreshComputed(t, root = main, values = null, beforeTs = Date.now()) {
   const { computed, errors } = computeAll(t, vals, beforeTs);
   root.querySelectorAll('output[data-key]').forEach(o => {
     const k = o.dataset.key, v = computed[k];
+    if (t.fields[k] && t.fields[k].kind === 'auto') {
+      o.textContent = errors[k] ? '—' : v === '' || v == null ? '—' : String(v);
+      const hint = root.querySelector(`[data-hint="${k}"]`);
+      if (hint) { hint.textContent = errors[k] || E.autoText(t.fields[k].auto, labelsOf(t)) || 'No rules yet. Set them under Fields & template.'; hint.classList.toggle('is-err', !!errors[k]); }
+      return;
+    }
     o.textContent = errors[k] ? '—' : v === '' || v == null ? '—' : E.fmtAngka(v);
     const hint = root.querySelector(`[data-hint="${k}"]`);
     if (hint) {
@@ -523,7 +548,7 @@ function missingReason(t, key, values, beforeTs, seen = new Set()) {
 
 function validate(t, values, root) {
   for (const f of fieldList(t)) {
-    if (f.kind === 'formula' || !(f.inDoc)) continue;
+    if (COMPUTED.has(f.kind) || !(f.inDoc)) continue;
     const v = values[f.key] || '';
     if (f.required && !v) return `${f.label || f.key} is required.`;
     if (v && f.kind === 'number' && E.parseNumber(v) == null) return `${f.label || f.key} isn't a number.`;
@@ -592,6 +617,72 @@ function openEntryDialog(t, entry) {
         await busy(form.querySelector('[type=submit]'), 'Saving…', () => save(key, { ...rest, values, computed, fileName: fileNameFor(t, values, computed, entry.ts) }));
         toast('Entry updated');
         close();
+      });
+    },
+  });
+}
+
+/** Rules for an auto choice: from which field, and which text for which value. */
+function openAutoBuilder(t, key) {
+  const f = t.fields[key];
+  const auto = clone(f.auto || { from: '', rules: [], otherwise: '' });
+  if (!auto.rules.length) auto.rules.push({ op: 'gt', value: '0', text: '' });
+  const sources = fieldList(t).filter(x => x.key !== key);
+  const opOptions = cur => Object.entries(E.AUTO_OPS).map(([k, o]) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${esc(o.label)}</option>`).join('');
+  return openDialog({
+    label: 'Auto choice rules',
+    render(el, close) {
+      el.closest('dialog').classList.add('is-wide');
+      const draw = () => {
+        el.innerHTML = `
+          <h2>${esc(f.label || key)}</h2>
+          <p>Filled in for you from another field: the first rule that matches gives the text. Use it like any field: <code>{{${esc(key)}}}</code>, or <code>{{${esc(key)}:upper}}</code>.</p>
+          <label class="field"><span class="field-label">Look at</span>
+            <select class="input" data-a="from"><option value="">Choose a field…</option>${sources.map(x => `<option value="${esc(x.key)}" ${x.key === auto.from ? 'selected' : ''}>${esc(x.label || x.key)} (${esc(KINDS[x.kind] || x.kind)})</option>`).join('')}</select></label>
+          <ul class="g-rules">${auto.rules.map((r, i) => `
+            <li class="g-rule" data-i="${i}">
+              <span class="g-rule-if">If it</span>
+              <select class="input" data-r="op" aria-label="Condition">${opOptions(r.op)}</select>
+              <input class="input" data-r="value" value="${esc(r.value ?? '')}" placeholder="value" aria-label="Value" ${E.AUTO_OPS[r.op]?.noValue ? 'hidden' : ''}>
+              <span class="g-rule-then">write</span>
+              <input class="input" data-r="text" value="${esc(r.text ?? '')}" placeholder="text" aria-label="Text to write">
+              <button class="icon-btn" type="button" data-del="${i}" aria-label="Remove rule">${ICON.x}</button>
+            </li>`).join('')}</ul>
+          <button class="btn btn-ghost btn-sm" type="button" data-addrule>${ICON.plus}Add a rule</button>
+          <label class="field"><span class="field-label">Otherwise write</span><input class="input" data-a="otherwise" value="${esc(auto.otherwise || '')}" placeholder="(leave empty for nothing)"></label>
+          <div class="g-try"><label class="field"><span class="field-label">Try a value</span><input class="input" data-try placeholder="e.g. 1500, Lunas, 2026-03-18"></label><span class="g-try-out" data-tryout></span></div>
+          <div class="form-error" role="alert"></div>
+          <div class="dialog-actions"><button class="btn btn-ghost" type="button" data-cancel>Cancel</button><button class="btn btn-primary" type="button" data-ok>Save</button></div>`;
+      };
+      const read = () => {
+        auto.from = el.querySelector('[data-a=from]').value;
+        auto.otherwise = el.querySelector('[data-a=otherwise]').value;
+        el.querySelectorAll('.g-rule').forEach(li => {
+          const r = auto.rules[li.dataset.i];
+          r.op = li.querySelector('[data-r=op]').value; r.value = li.querySelector('[data-r=value]').value.trim(); r.text = li.querySelector('[data-r=text]').value;
+        });
+      };
+      const tryIt = () => {
+        const v = el.querySelector('[data-try]').value;
+        el.querySelector('[data-tryout]').textContent = v === '' && !auto.rules.some(r => r.op === 'empty') ? '' : `→ ${E.autoChoice(auto, v) || '(nothing)'}`;
+      };
+      draw();
+      el.addEventListener('input', () => { read(); tryIt(); });
+      el.addEventListener('change', e => {
+        if (e.target.dataset.r === 'op') { read(); const keep = el.querySelector('[data-try]').value; draw(); el.querySelector('[data-try]').value = keep; tryIt(); }
+      });
+      el.addEventListener('click', async e => {
+        if (e.target.closest('[data-addrule]')) { read(); auto.rules.push({ op: 'eq', value: '', text: '' }); draw(); return; }
+        const del = e.target.closest('[data-del]');
+        if (del) { read(); auto.rules.splice(Number(del.dataset.del), 1); draw(); return; }
+        if (e.target.closest('[data-cancel]')) return close();
+        if (e.target.closest('[data-ok]')) {
+          read();
+          if (!auto.from) { el.querySelector('.form-error').textContent = 'Choose the field to look at.'; return; }
+          auto.rules = auto.rules.filter(r => r.text !== '' || r.value !== '');
+          await updateTpl(t.id, x => { x.fields[key].auto = auto; });
+          close(true);
+        }
       });
     },
   });
@@ -748,7 +839,7 @@ main.addEventListener('change', async e => {
       else if (prop === 'maxlen') f.maxlen = Math.max(0, parseInt(el.value, 10) || 0);
       else if (prop === 'options') f.options = el.value.split('\n').map(s => s.trim()).filter(Boolean);
       else if (prop === 'label') f.label = el.value.trim() || E.labelOf(k);
-      else if (prop === 'kind') { f.kind = el.value; if (f.kind === 'formula' && !f.formula) f.formula = []; }
+      else if (prop === 'kind') { f.kind = el.value; if (f.kind === 'formula' && !f.formula) f.formula = []; if (f.kind === 'auto' && !f.auto) f.auto = { from: '', rules: [], otherwise: '' }; }
     });
     return;
   }
@@ -773,12 +864,13 @@ main.addEventListener('submit', async e => {
 });
 
 main.addEventListener('click', async e => {
-  const b = e.target.closest('[data-act], [data-move], [data-remove], [data-build]');
+  const b = e.target.closest('[data-act], [data-move], [data-remove], [data-build], [data-rules]');
   if (!b) return;
   const t = ui.tpl ? getTpl(ui.tpl) : null;
-  if (b.dataset.move || b.matches('[data-remove]') || b.matches('[data-build]')) {
+  if (b.dataset.move || b.matches('[data-remove]') || b.matches('[data-build]') || b.matches('[data-rules]')) {
     const k = b.closest('.g-setrow').dataset.key;
     if (b.matches('[data-build]')) return openFormulaBuilder(t, k);
+    if (b.matches('[data-rules]')) return openAutoBuilder(t, k);
     if (b.matches('[data-remove]')) return updateTpl(t.id, x => { delete x.fields[k]; });
     const list = fieldList(t), i = list.findIndex(f => f.key === k), j = i + Number(b.dataset.move);
     if (j < 0 || j >= list.length) return;
@@ -822,7 +914,7 @@ function exportCsv(t) {
   const fields = fieldList(t).filter(f => f.inDoc || f.kind === 'formula');
   const rows = [['Created', ...fields.map(f => f.label || f.key)]];
   for (const e of entriesOf(t.id).slice().reverse()) {
-    rows.push([new Date(e.ts).toISOString().replace('T', ' ').slice(0, 19), ...fields.map(f => f.kind === 'formula' ? (e.computed?.[f.key] ?? '') : (e.values?.[f.key] ?? ''))]);
+    rows.push([new Date(e.ts).toISOString().replace('T', ' ').slice(0, 19), ...fields.map(f => COMPUTED.has(f.kind) ? (e.computed?.[f.key] ?? '') : (e.values?.[f.key] ?? ''))]);
   }
   const csv = '﻿' + rows.map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(',')).join('\r\n');
   L.resultCard(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `${t.name} history.csv`).querySelector('a').click();

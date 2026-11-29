@@ -82,6 +82,14 @@ in the tool's "How to write placeholders" guide and in `tools/generate/engine.js
 The template file, field settings and every generated entry (all values, keyed by
 timestamp) are stored encrypted in the `docgen` store.
 
+**Auto choice fields** pick their text from another field by rules (first
+match wins, then "otherwise"): more/less than, at least/most, is, is not,
+contains, empty, filled in. Numbers, dates and text all compare sensibly, so
+"from Selisih: more than 0 → naik, less than 0 → turun, otherwise tetap" or
+"from Status: is Lunas → Sudah dibayar". Rules are in `engine.js`
+(`autoChoice`); the value is filled in like a formula and saved with each
+entry.
+
 **Editing a .docx without Word** (`tools/generate/docx-text.js`, `editor.js`):
 "Edit a Word file" on the Templates page, "Edit text" on a template, and
 "Edit text" on a document you just generated. It changes only the words:
