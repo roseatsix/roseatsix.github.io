@@ -760,9 +760,14 @@ dialog.dialog::backdrop {
 /* Wide screens: each group is a column, side by side in one row while they
    fit (four on a laptop); more groups wrap onto a new row */
 @media (min-width: 900px) {
-  #tool-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 32px 20px; align-items: start; }
+  #tool-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 32px 24px; align-items: start; }
   #tool-groups .group + .group { margin-top: 0; }
   #tool-groups .grid { grid-template-columns: 1fr; }
+}
+/* Large screens: the tools list (only) reaches out towards the screen's
+   edges, while the greeting and search keep the page's width */
+@media (min-width: 1200px) {
+  #tool-groups { --wide: min(1680px, 100vw - 112px); width: var(--wide); margin-left: calc((100% - var(--wide)) / 2); }
 }
 
 /* Phones: each group is a row of small tiles, like a home screen;
