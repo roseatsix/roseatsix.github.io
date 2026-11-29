@@ -757,11 +757,11 @@ dialog.dialog::backdrop {
 }
 @media (max-width: 480px) { .grid { grid-template-columns: 1fr; gap: 10px; } }
 
-/* Wide screens: the groups flow into columns (like a masonry wall), so
-   any number of groups and tools fits without gaps */
+/* Wide screens: each group is a column, side by side in one row while they
+   fit (four on a laptop); more groups wrap onto a new row */
 @media (min-width: 900px) {
-  #tool-groups { columns: 3 280px; column-gap: 20px; }
-  #tool-groups .group { break-inside: avoid; margin: 0 0 30px; }
+  #tool-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 32px 20px; align-items: start; }
+  #tool-groups .group + .group { margin-top: 0; }
   #tool-groups .grid { grid-template-columns: 1fr; }
 }
 
