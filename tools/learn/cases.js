@@ -50,7 +50,7 @@ export const CASES = [
       file: 'assets/js/core/firebase.js',
       simplified: true,
       stack: ['loadFirebase()', 'init()'],
-      code: `const app = initializeApp(config);
+      code: `const app = appMod.initializeApp(config);
 const auth = A.getAuth(app);              // who you are
 const db = F.initializeFirestore(app, …); // the database`,
       explain: `<p>For the two jobs a browser can't do alone, the site borrows Google's <strong>Firebase</strong>:</p>
@@ -530,14 +530,15 @@ subscriptions.subscribe(list => { SM.setItems(list); render(); });`,
       title: 'Asking each tool a question',
       place: 'page',
       file: 'assets/js/hub-today.js',
-      stack: ['render()', 'view()'],
-      code: `const overdue = J.overdueTasks(t);
-const open = [...overdue, ...J.tasksDue(t).filter(x => !x.done)];
-
-const home = IM.attention(t, 7);
-
-const renew = SM.upcoming(3, t);`,
-      explain: `<p>Each line asks a model function a question and gets a list back: open tasks, things at home needing attention within 7 days, subscriptions renewing within 3 days.</p>
+      stack: ['render()', 'collect()'],
+      code: `const rows = [];
+for (const x of J.overdueTasks(t)) rows.push({ type: 'task', rank: 0, … });
+for (const x of J.tasksDue(t).filter(x => !x.done)) rows.push({ type: 'task', rank: 1, … });
+for (const h of IM.attention(t, 7)) rows.push({ type: 'home', … });
+for (const x of SM.upcoming(3, t)) rows.push({ type: 'renew', rank: 3, … });
+…
+return rows.sort((a, b) => a.rank - b.rank || a.date.localeCompare(b.date));`,
+      explain: `<p>Each line asks a model function a question and gets a list back: overdue tasks, tasks due today, things at home needing attention within 7 days, subscriptions renewing within 3 days. Every answer becomes a <strong>row</strong> with a <code>rank</code>, so the most urgent come first.</p>
         <p>The hub doesn't know <em>how</em> the inventory decides that scissors are due. It just calls <code>IM.attention()</code>. That's the same "functions hide work" idea as <code>store.put()</code>.</p>`,
       idea: { name: 'Functions as questions', html: 'Good function names read like questions or answers: <code>overdueTasks(today)</code>, <code>attention(today, 7)</code>. You can understand the hub without opening the inventory\'s code.' },
     },
@@ -545,24 +546,24 @@ const renew = SM.upcoming(3, t);`,
       title: 'Only if it matters',
       place: 'page',
       file: 'assets/js/hub-today.js',
-      stack: ['view()'],
-      code: `if (open.length) {
-  sections.push(\`<section>…Tasks…</section>\`);
-}
-…
-if (!sections.length) return '';`,
-      explain: `<p>This is what you asked for when the card made the tools hard to reach: each section is only added <strong>if its list isn't empty</strong>. And if no section was added, <code>view()</code> returns an empty string and the card hides itself.</p>`,
+      stack: ['render()'],
+      code: `const rows = on ? collect() : [];
+const max = maxRows();
+const shown = expanded ? rows : rows.slice(0, max);
+list.innerHTML = shown.map(rowHtml).join('') + …;
+list.hidden = !rows.length;`,
+      explain: `<p>A row is only added <strong>when there's something to say</strong>: no overdue tasks means no task rows. If nothing at all needs you, <code>rows</code> is empty and <code>list.hidden</code> hides the highlights. At most four show; the rest wait behind "more".</p>`,
     },
     {
       title: 'When is the budget worth mentioning?',
       place: 'page',
       file: 'assets/js/hub-today.js',
-      stack: ['view()'],
-      code: `const used = spent / b.total;
-const elapsed = dayNum / daysInMonth;
+      stack: ['collect()'],
+      code: `const left = b.total - spent;
+const elapsed = Number(t.slice(8)) / J.daysInMonth(month);
 const reason = left < 0 ? 'Over budget'
   : left / b.total < 0.15 ? 'Almost used up'
-  : used > elapsed + 0.15 ? 'Spending faster than the month'
+  : spent / b.total > elapsed + 0.15 ? 'Spending faster than the month'
   : '';`,
       explain: `<p>The budget only shows up when one of three rules is true. The third is the clever one: if you've used 60% of the budget but only 40% of the month has passed, you're spending faster than the month.</p>
         <p>Move the sliders to see which rule wins.</p>`,

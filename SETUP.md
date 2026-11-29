@@ -51,6 +51,33 @@ can't use your project as free file storage.
   *API restrictions*, the key needs at least **Identity Toolkit API**,
   **Token Service API** and **Cloud Firestore API**.
 
+## 5. App Check (recommended)
+
+The Firebase config is public on the live site, so a script elsewhere could
+sign in and fill your database. App Check lets Firebase accept only requests
+that come from this site, checked invisibly by reCAPTCHA. Anyone can still
+sign in here as before.
+
+1. **Google Cloud console** (same project) → **Security → reCAPTCHA → Create
+   key**: platform *Website*, domain `roseatsix.github.io`, no checkbox
+   challenge. Copy the key ID.
+2. **Firebase console → Build → App Check → Apps** → your web app →
+   **reCAPTCHA Enterprise** → paste the key → **Save**.
+3. GitHub → **Settings → Secrets and variables → Actions → Variables** → new
+   variable `APPCHECK_SITE_KEY` = the key. (For a classic reCAPTCHA v3 key
+   instead, also add `APPCHECK_PROVIDER` = `v3`.) Redeploy.
+4. Use the site for a day or two, then open **App Check → APIs → Cloud
+   Firestore**: almost every request should show as *verified*. Then press
+   **Enforce**. From then on, requests that don't come from the site are
+   refused. If **Authentication** is listed there, you can enforce it too.
+
+Until you enforce it, App Check only measures. The reCAPTCHA badge is hidden;
+the hub's footer shows Google's notice instead, as their terms require.
+
+Testing a real project from `localhost` once Firestore is enforced needs a
+debug token (App Check → Apps → *Manage debug tokens*); the emulators
+(`?emulator`) don't use App Check at all.
+
 ## Troubleshooting
 
 - **Pop-up says "The requested action is invalid"**: check that Google is
@@ -61,6 +88,9 @@ can't use your project as free file storage.
   `roseatsix.github.io` under Authentication → Settings → Authorized domains.
 - **"Can't open your data"**: the Firestore rules haven't been published, or
   are an old version. Paste `firestore.rules` into the Rules tab and publish.
+- **"couldn't confirm it's using the real site (App Check)"**: an ad or
+  tracker blocker is stopping reCAPTCHA, or the key's domain list doesn't
+  include `roseatsix.github.io`.
 
 ## How the data is protected
 
@@ -76,8 +106,12 @@ can't use your project as free file storage.
 - **Other people's accounts** are completely separate: different keys,
   different passphrase, and the rules stop accounts reading each other.
 - **Usage limits:** everyone who signs up uses your Firebase project's free
-  quota. If that ever becomes a problem, Firebase App Check can limit access
-  to requests coming from this site.
+  quota. App Check (step 5) stops other sites and scripts from using it.
+- **Content-Security-Policy:** every page lists the servers it may load
+  code from or connect to, and code hidden in text (like `onerror="…"`) never
+  runs. That limits what a bug could do; it isn't a guarantee (Google's
+  servers are on the list, for sign-in and sync). The policy is written by
+  `scripts/build.mjs`; add a server there if a tool needs a new one.
 
 ## How syncing works
 

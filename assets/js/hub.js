@@ -117,6 +117,7 @@ function renderGreeting() {
 
 renderGreeting();
 renderTools();
+showRecaptchaNotice();
 mountThemeControls();
 // Load sign-in separately, so a problem there can never blank the hub.
 import('./ui/header.js')
@@ -166,4 +167,16 @@ async function showInventoryBadge() {
       badge.textContent = `${due} need attention`;
     });
   } catch (e) { console.warn('Inventory badge unavailable', e); }
+}
+
+/* Required wording when the reCAPTCHA badge is hidden (see style.css). */
+async function showRecaptchaNotice() {
+  try {
+    const { appCheckOn } = await import('./core/firebase.js');
+    if (!appCheckOn()) return;
+    const p = document.createElement('p');
+    p.className = 'footer-note';
+    p.innerHTML = 'Sign-in is protected by reCAPTCHA; the Google <a href="https://policies.google.com/privacy" rel="noopener">Privacy Policy</a> and <a href="https://policies.google.com/terms" rel="noopener">Terms of Service</a> apply.';
+    document.querySelector('.footer')?.appendChild(p);
+  } catch (e) {}
 }

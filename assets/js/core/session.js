@@ -25,9 +25,23 @@ const listeners = new Set();
 
 function set(patch) {
   state = { ...state, ...patch };
+  if (state.status === 'unlocked') keepStorage();
   for (const fn of [...listeners]) {
     try { fn(state); } catch (e) { console.error(e); }
   }
+}
+
+/* Ask the browser not to clear this site's storage when space runs low
+   (or, on iPhone, after a week without a visit): the remembered keys
+   and edits not yet synced live there. Asked once, after unlocking. */
+let askedStorage = false;
+function keepStorage() {
+  if (askedStorage) return;
+  askedStorage = true;
+  try {
+    const sm = navigator.storage;
+    if (sm && sm.persist) sm.persisted().then(yes => yes || sm.persist()).catch(() => {});
+  } catch (e) {}
 }
 
 export const getState = () => state;
@@ -93,6 +107,7 @@ async function refreshVault() {
     vaultDoc = snap.exists() ? snap.data() : null;
     set({ status: vaultDoc ? 'locked' : 'needsSetup', error: null });
   } catch (e) {
+    if (isAppCheckError(e)) throw e;
     if (e.code === 'permission-denied') set({ status: 'denied', error: null });
     else throw e;
   }
@@ -186,8 +201,13 @@ export async function lock() {
   try { await refreshVault(); } catch (e) { set({ status: 'error', error: friendly(e) }); }
 }
 
+const isAppCheckError = e => /app.?check|attestation/i.test(`${e && e.code} ${e && e.message}`);
+
 function friendly(e) {
   if (!e) return 'Something went wrong.';
+  if (isAppCheckError(e)) {
+    return "This browser couldn't confirm it's using the real site (App Check). Reload and try again; if it keeps happening, an ad or tracker blocker may be stopping Google's reCAPTCHA check.";
+  }
   if (e.code === 'unavailable' || /offline/i.test(e.message || '')) {
     return "You're offline. Connect once to unlock on this device.";
   }

@@ -1,0 +1,9 @@
+GREEN BOWL SALADS
+2026-11-20 12:05
+Caesar Salad              65,000
+Lemonade 2 x 20,000       40,000
+Subtotal                 105,000
+Discount                 -10,000
+Total                     95,000
+Card                      95,000
+Thank you

@@ -41,6 +41,11 @@ const PRELUDE = token => `
     if (err.name === 'SyntaxError' || /SyntaxError/.test(e.message)) window.__syntaxError = true;
     send('error', { name: err.name || 'Error', message: err.message || e.message, line: e.lineno });
   });
+  document.addEventListener('securitypolicyviolation', e => {
+    if (e.effectiveDirective === 'script-src-attr') {
+      send('error', { name: 'InlineHandler', message: 'Attributes like onclick="…" are switched off here. Give the element an id and use addEventListener("click", …) in your JavaScript instead.', line: 0 });
+    }
+  });
   window.addEventListener('unhandledrejection', e => {
     const err = e.reason || {};
     send('error', { name: err.name || 'Error', message: err.message || String(e.reason), line: 0 });
@@ -114,7 +119,7 @@ export function friendly({ name, message } = {}) {
   if (/await is only valid in async/.test(m)) return 'await can only be used inside an async function. Add "async" before "function".';
   if (/Maximum call stack/.test(m)) return 'A function keeps calling itself forever.';
   if ((x = m.match(/Cannot access '(.+)' before initialization/))) return `"${x[1]}" is used before the line that makes it has finished. Make sure that line is complete and comes first.`;
-  if (name === 'LoopError') return m;
+  if (name === 'LoopError' || name === 'InlineHandler') return m;
   return `${name || 'Error'}: ${m}`;
 }
 
@@ -127,16 +132,21 @@ let seq = 0;
  *   mount: element to show the page in (otherwise it's hidden)
  *   onLog(entry): called for each console line as it arrives
  */
+/* The page's Content-Security-Policy carries over into the frame, so
+   its scripts need the page's nonce (see scripts/build.mjs). */
+const NONCE = 'ras-learn-runner';
+const withNonce = html => html.replace(/<script\b(?![^>]*\bnonce=)/gi, `<script nonce="${NONCE}"`);
+
 export function run({ js = '', html = '', css = '', tests = '', setup = '', mount = null, onLog = () => {}, timeout = 4000, height = 170 }) {
   const token = 'r' + (++seq) + Math.random().toString(36).slice(2);
-  const head = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>${BASE_CSS}${css.replace(/<\/style/gi, '<\\/style')}</style></head><body>${html}
-<script>${PRELUDE(token)}
+  const head = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>${BASE_CSS}${css.replace(/<\/style/gi, '<\\/style')}</style></head><body>${withNonce(html)}
+<script nonce="${NONCE}">${PRELUDE(token)}
 ${setup}</script>
-<script>
+<script nonce="${NONCE}">
 `;
   const userLine = head.split('\n').length;       // the line your code starts on
   const safe = s => s.replace(/<\/script/gi, '<\\/script');
-  const doc = head + safe(guardLoops(js)) + `\n</script>\n<script>${safe(tests)}\n${AFTER}</script></body></html>`;
+  const doc = head + safe(guardLoops(js)) + `\n</script>\n<script nonce="${NONCE}">${safe(tests)}\n${AFTER}</script></body></html>`;
 
   const frame = document.createElement('iframe');
   frame.setAttribute('sandbox', 'allow-scripts');

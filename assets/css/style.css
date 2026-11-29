@@ -865,6 +865,12 @@ a.card:hover {
   color: var(--text-muted);
 }
 .footer-blossom { width: 16px; height: 16px; color: var(--flower); }
+.footer { flex-wrap: wrap; text-align: center; }
+.footer-note { flex-basis: 100%; font-size: .74rem; }
+.footer-note a { color: inherit; }
+/* App Check's reCAPTCHA badge would cover buttons on phones; Google allows
+   hiding it when the notice below is shown instead (hub footer). */
+.grecaptcha-badge { visibility: hidden; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation-duration: 0s !important; }
