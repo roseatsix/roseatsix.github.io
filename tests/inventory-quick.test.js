@@ -31,4 +31,5 @@ test('Indonesian phrases that would otherwise mislead', () => {
   assert.equal(guessCategory('3 buku tulis'), 'stationery');
   assert.equal(guessCategory('Buku resep'), 'books');
   assert.equal(guessCategory('Hand cream'), 'care');
+  assert.equal(guessCategory('Gunting kuku'), 'care', 'nail clippers, not scissors');
 });

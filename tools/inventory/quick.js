@@ -43,7 +43,7 @@ export const WORDS = {
 
 const PHRASES = [
   ['rice cooker', 'kitchen'], ['magic com', 'kitchen'], ['cutting board', 'kitchen'],
-  ['sikat gigi', 'care'], ['pasta gigi', 'care'], ['facial wash', 'care'],
+  ['sikat gigi', 'care'], ['pasta gigi', 'care'], ['facial wash', 'care'], ['gunting kuku', 'care'], ['potong kuku', 'care'],
   ['kaus kaki', 'clothing'], ['ikat pinggang', 'clothing'],
   ['buku tulis', 'stationery'], ['buku catatan', 'stationery'], ['hand cream', 'care'], ['body lotion', 'care'],
   ['power bank', 'electronics'], ['sticky notes', 'stationery'],
