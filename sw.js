@@ -86,6 +86,7 @@ const SHELL = /* BUILD:SHELL */ [
   '/tools/inventory/inventory.css',
   '/tools/inventory/inventory.js',
   '/tools/inventory/model.js',
+  '/tools/inventory/quick.js',
   '/tools/inventory/views.js',
   '/tools/journal/dialogs.js',
   '/tools/journal/fields.js',

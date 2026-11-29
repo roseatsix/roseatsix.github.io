@@ -128,3 +128,28 @@
 .i-expiry { margin-top: 10px; }
 .i-expiry .hint { margin: 6px 2px 0; }
 .i-kind { font-weight: 700; color: var(--text); }
+
+/* Catalogue a spot (dialogs.js) */
+.i-where-pick { margin-bottom: 4px; }
+.i-newspot-row { display: flex; gap: 8px; }
+.i-newspot-row .input { flex: 1; }
+.i-quick { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; }
+.i-quick-in { flex: 1; min-height: 46px; resize: none; font-size: 1.05rem; line-height: 1.4; padding-top: 11px; }
+.i-quick .btn { min-height: 46px; }
+.i-quick .btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.i-quick-count { margin: 6px 0 0; min-height: 1.2em; }
+.i-quick-list { list-style: none; margin: 4px 0 0; padding: 0; max-height: 46vh; overflow-y: auto; }
+.i-quick-list li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid color-mix(in oklab, var(--border) 70%, transparent); animation: i-in .25s ease-out; }
+.i-quick-name { flex: 1; min-width: 0; font-weight: 650; overflow-wrap: anywhere; }
+.i-quick-cat { flex: none; max-width: 44%; min-height: 32px; padding: 4px 8px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg); color: var(--text-muted); font: inherit; font-size: .8rem; }
+.i-quick-list .icon-btn { width: 32px; height: 32px; }
+.i-quick-list .icon-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+@keyframes i-in { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .i-quick-list li { animation: none; } }
+
+/* Rooms: add things straight into a room or spot */
+.i-room .panel-head .count { margin-left: auto; }
+.i-addhere { width: 32px; height: 32px; margin-left: 6px; }
+.i-addhere svg, .i-addspot svg, .i-emptyspots svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.i-addspot { margin-left: auto; padding: 0 4px; font-size: .74rem; text-transform: none; letter-spacing: 0; display: inline-flex; align-items: center; gap: 3px; }
+.i-emptyspots { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; }

@@ -6,6 +6,7 @@ import { navRows, openNameEditor, PLUS, plural } from '../../assets/js/ui/name-l
 import { eraseStore } from '../../assets/js/core/backup.js';
 import * as M from './model.js';
 import { ICONS } from './views.js';
+import { parseLine, guessCategory } from './quick.js';
 
 let store = null;
 export function useStore(s) { store = s; }
@@ -593,4 +594,140 @@ function openEraseDialog() {
       });
     },
   });
+}
+
+/* ---------- Catalogue a spot: many things, one after another ---------- */
+
+const LAST_SPOT = 'ras-inventory-last-spot';
+const readLast = () => { try { return JSON.parse(localStorage.getItem(LAST_SPOT) || 'null') || {}; } catch (e) { return {}; } };
+const saveLast = v => { try { localStorage.setItem(LAST_SPOT, JSON.stringify(v)); } catch (e) { /* ignore */ } };
+
+/**
+ * Pick the room and spot once, then type a name and press Enter for each
+ * thing there (or paste a list, one per line). Each is saved straight away,
+ * with its quantity read from what you typed ("pens x5") and its category
+ * guessed; details can wait.
+ */
+export function openSpotSession(start = {}) {
+  const cfg = M.config();
+  const rooms = M.activeList(cfg.rooms);
+  const cats = M.activeList(cfg.categories);
+  const last = readLast();
+  let room = start.room || (cfg.rooms[last.room] ? last.room : (rooms[0] && rooms[0].id) || '');
+  let spotId = start.spotId !== undefined ? start.spotId : (room === last.room ? last.spotId || '' : '');
+  const added = [];   // this session: { key, name, qty, category }
+
+  return openDialog({
+    label: 'Catalogue a spot',
+    render(el, close) {
+      el.closest('dialog').classList.add('is-wide');
+      const spotOptions = () => M.roomSpots(room).map(sp => `<option value="${sp.id}" ${sp.id === spotId ? 'selected' : ''}>${esc(sp.name)}</option>`).join('');
+      el.innerHTML = `
+        <h2>Catalogue a spot</h2>
+        <p class="hint">Choose where you are, then type each thing and press Enter. Paste a list to add many at once. Quantities like <code>pens x5</code> or <code>3 gunting</code> work; the category is guessed, tap it to change.</p>
+        <div class="field-grid i-where-pick">
+          <label class="field"><span class="field-label">Room</span>
+            <select class="input" data-q="room">${rooms.map(r => `<option value="${r.id}" ${r.id === room ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select></label>
+          <label class="field"><span class="field-label">Spot</span>
+            <select class="input" data-q="spot"><option value="">No particular spot</option>${spotOptions()}<option value="__new">New spot…</option></select></label>
+        </div>
+        <label class="field i-newspot" hidden><span class="field-label">New spot in this room</span>
+          <span class="i-newspot-row"><input class="input" data-q="newspot" placeholder="e.g. Table 1, Top drawer" maxlength="40"><button class="btn btn-ghost btn-sm" type="button" data-q="addspot">Add</button></span></label>
+        <form class="i-quick" autocomplete="off">
+          <textarea class="input i-quick-in" rows="1" placeholder="Type a thing, press Enter…" aria-label="Thing to add" enterkeyhint="enter"></textarea>
+          <button class="btn btn-primary" type="submit">${ICONS.plus}Add</button>
+        </form>
+        <p class="i-quick-count hint" aria-live="polite"></p>
+        <ul class="i-quick-list"></ul>
+        <div class="dialog-actions"><button class="btn btn-ghost" type="button" data-q="details">Add one with all details…</button><span class="spacer"></span><button class="btn btn-primary" type="button" data-q="done">Done</button></div>`;
+
+      const $ = sel => el.querySelector(sel);
+      const input = $('.i-quick-in');
+      const list = $('.i-quick-list');
+      const catSelect = (k, cur) => `<select class="i-quick-cat" data-cat="${k}" aria-label="Category">${['', ...cats.map(c => c.id)].map(id => `<option value="${id}" ${id === cur ? 'selected' : ''}>${id ? esc(M.category(id).name) : 'No category'}</option>`).join('')}</select>`;
+      const draw = () => {
+        list.innerHTML = added.map(a => `
+          <li data-key="${a.key}"><span class="i-quick-name">${esc(a.name)}${a.qty > 1 ? ` <span class="i-qty">×${a.qty}</span>` : ''}</span>
+            ${catSelect(a.key, a.category)}
+            <button class="icon-btn" type="button" data-undo="${a.key}" aria-label="Remove ${esc(a.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></li>`).join('');
+        const where = [M.room(room).name, spotId && (M.roomSpots(room).find(sp => sp.id === spotId) || {}).name].filter(Boolean).join(' › ');
+        $('.i-quick-count').textContent = added.length ? `${added.length} added to ${where} this time` : '';
+      };
+      const remember = () => saveLast({ room, spotId });
+
+      const addLines = async text => {
+        const lines = String(text).split(/\r?\n/).map(parseLine).filter(Boolean);
+        if (!lines.length) return;
+        const spot = spotId ? (M.roomSpots(room).find(sp => sp.id === spotId) || {}).name || '' : '';
+        const known = M.allItems().map(i => ({ name: i.name, category: i.category })).concat(added);
+        for (const { name, qty } of lines) {
+          const key = 'item:' + M.newId();
+          const category = guessCategory(name, known, cats.map(c => c.id));
+          await save(key, { name, qty, category, room, spotId: spotId || null, spot, status: 'owned', acquired: null, replace: null, lastReplaced: null,
+            price: null, notes: '', link: '', condition: 'good', lastUsed: null, sentimental: false, createdAt: Date.now() });
+          const a = { key, name, qty, category };
+          added.unshift(a); known.push(a);
+        }
+        remember();
+        draw();
+      };
+
+      $('.i-quick').addEventListener('submit', async e => {
+        e.preventDefault();
+        const text = input.value;
+        input.value = '';
+        input.focus();
+        try { await addLines(text); } catch (err) { input.value = text; }
+      });
+      input.addEventListener('keydown', e => {
+        if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('.i-quick').requestSubmit(); }
+      });
+      // pasting a list adds every line
+      input.addEventListener('paste', e => {
+        const text = e.clipboardData.getData('text/plain');
+        if (!/\n/.test(text.trim())) return;
+        e.preventDefault();
+        addLines(text).catch(() => {});
+      });
+      el.addEventListener('change', async e => {
+        const t = e.target;
+        if (t.dataset.q === 'room') {
+          room = t.value; spotId = '';
+          $('[data-q=spot]').innerHTML = `<option value="">No particular spot</option>${spotOptions()}<option value="__new">New spot…</option>`;
+          $('.i-newspot').hidden = true; remember(); draw();
+        } else if (t.dataset.q === 'spot') {
+          if (t.value === '__new') { $('.i-newspot').hidden = false; $('[data-q=newspot]').focus(); return; }
+          spotId = t.value; $('.i-newspot').hidden = true; remember(); draw(); input.focus();
+        } else if (t.dataset.cat) {
+          const a = added.find(x => x.key === t.dataset.cat);
+          const cur = M.clone(M.get(a.key));
+          if (!cur) return;
+          a.category = cur.category = t.value;
+          await save(a.key, cur);
+        }
+      });
+      el.addEventListener('click', async e => {
+        const q = e.target.closest('[data-q]')?.dataset.q;
+        const undo = e.target.closest('[data-undo]');
+        if (undo) {
+          const i = added.findIndex(x => x.key === undo.dataset.undo);
+          if (i >= 0) { await remove(added[i].key); added.splice(i, 1); draw(); input.focus(); }
+          return;
+        }
+        if (q === 'addspot') {
+          const name = $('[data-q=newspot]').value.trim();
+          if (!name) { $('[data-q=newspot]').focus(); return; }
+          const same = M.roomSpots(room).find(sp => sp.name.toLowerCase() === name.toLowerCase());
+          spotId = same ? same.id : await addSpot(room, name);
+          $('[data-q=spot]').innerHTML = `<option value="">No particular spot</option>${spotOptions()}<option value="__new">New spot…</option>`;
+          $('.i-newspot').hidden = true; $('[data-q=newspot]').value = '';
+          remember(); draw(); input.focus();
+        }
+        if (q === 'details') { close(); openItemDialog(null, { room, spotId: spotId || null, spot: spotId ? (M.roomSpots(room).find(sp => sp.id === spotId) || {}).name || '' : '' }); }
+        if (q === 'done') close();
+      });
+      draw();
+      setTimeout(() => input.focus(), 50);
+    },
+  }).then(() => { if (added.length) toast(`${added.length} ${added.length === 1 ? 'thing' : 'things'} added`); });
 }
