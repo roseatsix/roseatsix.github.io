@@ -7,9 +7,12 @@ import { openStore } from '../../assets/js/core/store.js';
 import { openDialog, esc, toast, busy, reveal } from '../../assets/js/ui/dom.js';
 import { openBackupDialog } from '../../assets/js/ui/backup.js';
 import * as M from './model.js';
+import { startAutoLog } from './autolog.js';
+import { makeCalendar, downloadCalendar } from '../../assets/js/core/ics.js';
 
 const main = document.getElementById('subs');
 const store = openStore('subscriptions');
+startAutoLog();
 const ui = { loaded: false, showOld: false };
 
 const ICON = {
@@ -322,6 +325,11 @@ function openSettings() {
         el.querySelector('[data-list=categories]').innerHTML = navRows(rows('categories'));
         el.querySelector('[data-list=platforms]').innerHTML = navRows(rows('platforms'));
         el.querySelector('[data-currency]').value = M.config().currency;
+        const since = M.config().autoLog;
+        el.querySelector('[data-autolog]').checked = !!since;
+        el.querySelector('[data-autolog-hint]').textContent = since
+          ? `On since ${M.fmt.short(since)}: each payment is logged as "Bills" on the day it's due, so your budget counts it. Payments you logged by hand aren't logged twice.`
+          : 'On the day each payment is due, so your budget counts it. Off: log them by hand from the journal\'s day view.';
       };
       el.innerHTML = `
         <h2>Subscription settings</h2>
@@ -331,12 +339,23 @@ function openSettings() {
         <h3>Paid through</h3><ul class="nav-list" data-list="platforms"></ul>
         <button class="btn btn-ghost btn-sm" type="button" data-add="platforms">${PLUS}Add a way to pay</button>
         <h3>Currency</h3><select class="input currency-select" data-currency aria-label="Currency">${M.CURRENCIES.map(c => `<option>${c}</option>`).join('')}</select>
+        <h3>Journal</h3>
+        <label class="check"><input type="checkbox" data-autolog><span>Log payments in my journal's spending<small data-autolog-hint></small></span></label>
+        <h3>Calendar</h3>
+        <button class="btn btn-ghost btn-sm" type="button" data-ics>Add renewals to my calendar…</button>
+        <p class="hint">Downloads a calendar file with the next 12 months of payments, each with a reminder the day before. Open it to add them to your calendar app; download it again after changes (events update rather than double). The file isn't encrypted.</p>
         <h3>Backup</h3><button class="btn btn-ghost btn-sm" type="button" data-backup>Backup &amp; restore…</button>
         <div class="dialog-actions"><button class="btn btn-primary" type="button" data-close>Done</button></div>`;
       draw();
       const upd = (map, id, patch) => saveConfig(c => { const cur = { ...M.config()[map][id] }; delete cur.id; c[map] = { ...(c[map] || {}), [id]: { ...cur, ...patch } }; });
       el.addEventListener('change', async e => {
         if (e.target.matches('[data-currency]')) { const v = e.target.value; await saveConfig(c => { c.currency = v; }); toast('Currency saved'); }
+        if (e.target.matches('[data-autolog]')) {
+          const on = e.target.checked;
+          await saveConfig(c => { c.autoLog = on ? M.today() : null; });
+          toast(on ? 'Payments will be logged in your journal' : 'Stopped logging payments');
+          draw();
+        }
       });
       el.addEventListener('click', async e => {
         const edit = e.target.closest('[data-edit]');
@@ -359,9 +378,28 @@ function openSettings() {
         }
         if (e.target.closest('[data-close]')) close();
         if (e.target.closest('[data-backup]')) openBackupDialog();
+        if (e.target.closest('[data-ics]')) exportRenewals();
       });
     },
   });
+}
+
+function exportRenewals() {
+  const from = M.today();
+  const to = M.addDays(from, 365);
+  const events = [];
+  for (const sub of M.active()) {
+    for (const date of M.billingsBetween(sub, from, to)) {
+      events.push({
+        uid: `sub-${sub.id}-${date}@roseatsix`, date, remind: 0,
+        title: `${sub.name}: ${M.money(M.myCost(sub, date))}`,
+        description: [M.cycleText(sub.cycle), M.platform(sub.platform).name, sub.split ? `Your share of ${M.money(M.priceOn(sub, date))}` : ''].filter(Boolean).join(' · '),
+      });
+    }
+  }
+  if (!events.length) { toast('No active subscriptions with a billing date'); return; }
+  downloadCalendar('rose-at-six-renewals.ics', makeCalendar('Subscriptions', events));
+  toast(`${events.length} ${events.length === 1 ? 'payment' : 'payments'} in the calendar file`);
 }
 
 /* ---------- wiring ---------- */

@@ -14,6 +14,13 @@
       sample: '"Fraunces", Georgia, serif',
       icon: { touch: '/assets/icons/apple-touch-icon.png', manifest: '/assets/manifest.webmanifest', favicon: '/assets/favicon.svg' }
     },
+    // Dawn: the "six" in rose at six. Sunrise over hills; bold, friendly type.
+    dawn: {
+      name: 'Dawn', note: 'Sunrise over hills, bold friendly type',
+      fonts: 'family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Figtree:ital,wght@0,400..800;1,400..800',
+      sample: '"Bricolage Grotesque", system-ui, sans-serif',
+      icon: { touch: '/assets/icons/dawn-180.png', manifest: '/assets/manifest-dawn.webmanifest', favicon: '/assets/favicon-dawn.svg' }
+    },
     slate: {
       name: 'Slate', note: 'Clean and modern, one bright accent',
       fonts: 'family=Plus+Jakarta+Sans:wght@400..800',
@@ -118,6 +125,28 @@
       bgLight: '#F3F4F5', textLight: '#111418', bgDark: '#0F1012', textDark: '#E7E9EC'
     },
 
+    /* Dawn: flower = the main accent, leaf = the hills, sun = the sun */
+    'dawn-sunrise': {
+      style: 'dawn', name: 'Sunrise',
+      flower: '#D2603A', leaf: '#3F7A70', sun: '#E2A43B',
+      bgLight: '#F6EFE4', textLight: '#25302E', bgDark: '#131918', textDark: '#EEE6D9'
+    },
+    'dawn-tide': {
+      style: 'dawn', name: 'Tide',
+      flower: '#277C84', leaf: '#5C8A59', sun: '#E39A4B',
+      bgLight: '#EEF2EF', textLight: '#1E2A2B', bgDark: '#101717', textDark: '#E2ECE9'
+    },
+    'dawn-dusk': {
+      style: 'dawn', name: 'Dusk',
+      flower: '#5B5EA6', leaf: '#4C8579', sun: '#E58D58',
+      bgLight: '#F1EFF2', textLight: '#24233A', bgDark: '#13121B', textDark: '#E9E7F1'
+    },
+    'dawn-pine': {
+      style: 'dawn', name: 'Pine',
+      flower: '#3D6A4B', leaf: '#8C7A45', sun: '#D9A441',
+      bgLight: '#F0F1E7', textLight: '#21291F', bgDark: '#111510', textDark: '#E6EADD'
+    },
+
     /* Beacon: warm paper, one quiet accent */
     'beacon-crimson': {
       style: 'beacon', name: 'Crimson',
@@ -187,7 +216,9 @@
      footers) and the brand mark. Rose keeps the originals from the page. */
   var MARKS = {
     slate: { blossom: '<rect x="-6.2" y="-6.2" width="12.4" height="12.4" rx="3.6" fill="currentColor"/>' },
-    beacon: { blossom: '<circle r="5.2" fill="currentColor"/>' }
+    beacon: { blossom: '<circle r="5.2" fill="currentColor"/>' },
+    // a small sun: a disc with short rays
+    dawn: { blossom: '<circle r="4.4" fill="currentColor"/><path d="M0-9.2v2.6M0 6.6v2.6M-9.2 0h2.6M6.6 0h2.6M-6.5-6.5l1.8 1.8M4.7 4.7l1.8 1.8M-6.5 6.5l1.8-1.8M4.7-4.7l1.8-1.8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>' }
   };
   var original = {};
   function applyMarks(style) {

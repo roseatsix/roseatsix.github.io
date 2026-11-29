@@ -220,6 +220,68 @@ export function formulaText(tokens, labels = {}) {
     : t.k === 'n' ? t.v : t.k === 'op' ? ({ '*': '×', '/': '÷', '-': '−' }[t.v] || t.v) : t.k === 'abs' ? 'abs(' : t.k).join(' ');
 }
 
+/* ---------- auto choice ---------- */
+/* A field whose text is picked from another field's value by rules, e.g.
+   from "selisih": above 0 → "naik", below 0 → "turun", otherwise "tetap".
+   Stored as  auto: { from, rules: [{ op, value, text }], otherwise }.
+   The first rule that matches wins. */
+
+export const AUTO_OPS = {
+  gt: { label: 'is more than' }, gte: { label: 'is at least' },
+  lt: { label: 'is less than' }, lte: { label: 'is at most' },
+  eq: { label: 'is' }, ne: { label: 'is not' },
+  has: { label: 'contains' },
+  empty: { label: 'is empty', noValue: true }, filled: { label: 'is filled in', noValue: true },
+};
+
+const asDate = v => { const d = parseDate(v); return d ? d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate() : null; };
+const norm = v => String(v ?? '').trim().toLowerCase();
+
+/** Compare two values as numbers, else as dates, else as text (ignoring case). */
+function compare(a, b) {
+  const na = parseNumber(a), nb = parseNumber(b);
+  if (na != null && nb != null && !/^\d{4}-\d{2}-\d{2}$/.test(String(a))) return na - nb;
+  const da = asDate(a), db = asDate(b);
+  if (da != null && db != null) return da - db;
+  return null;
+}
+
+export function ruleMatches(rule, raw) {
+  const v = raw == null ? '' : String(raw).trim();
+  switch (rule.op) {
+    case 'empty': return v === '';
+    case 'filled': return v !== '';
+    case 'has': return v !== '' && norm(v).includes(norm(rule.value));
+    case 'eq': case 'ne': {
+      const c = v === '' ? null : compare(v, rule.value);
+      const same = c != null ? c === 0 : norm(v) === norm(rule.value);
+      return rule.op === 'eq' ? same : !same;
+    }
+    case 'gt': case 'gte': case 'lt': case 'lte': {
+      if (v === '') return false;
+      const c = compare(v, rule.value);
+      if (c == null) return false;
+      return rule.op === 'gt' ? c > 0 : rule.op === 'gte' ? c >= 0 : rule.op === 'lt' ? c < 0 : c <= 0;
+    }
+    default: return false;
+  }
+}
+
+/** The text for a source value: the first matching rule's, else "otherwise". */
+export function autoChoice(auto, raw) {
+  if (!auto) return '';
+  for (const r of auto.rules || []) if (ruleMatches(r, raw)) return r.text ?? '';
+  return auto.otherwise ?? '';
+}
+
+/** "from Selisih: more than 0 → naik; less than 0 → turun; otherwise tetap" */
+export function autoText(auto, labels = {}) {
+  if (!auto || !auto.from) return '';
+  const rules = (auto.rules || []).map(r => `${AUTO_OPS[r.op]?.label || r.op}${AUTO_OPS[r.op]?.noValue ? '' : ' ' + r.value} → ${r.text || '(blank)'}`);
+  if (auto.otherwise) rules.push(`otherwise ${auto.otherwise}`);
+  return `From ${labels[auto.from] || auto.from}: ${rules.join('; ') || 'no rules yet'}`;
+}
+
 /* ---------- Word XML ---------- */
 
 /** Parts of a .docx that can hold placeholders. */

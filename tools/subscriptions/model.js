@@ -11,10 +11,12 @@
        split: { mode: "equal", count } | { mode: "amount", mine } | null,
        notes, createdAt
      }
-     config { categories, platforms, currency }
+     config { categories, platforms, currency,
+              autoLog: "YYYY-MM-DD" | null }   // log payments in the journal (autolog.js)
    ========================================================== */
 
 import { pad, ymd, parseDate, addDays, today, isDate, fmt } from '../journal/model.js';
+import * as J from '../journal/model.js';
 import { addPeriod, daysBetween, duration, UNITS } from '../inventory/model.js';
 export { pad, ymd, parseDate, addDays, today, isDate, fmt, addPeriod, daysBetween, duration, UNITS };
 
@@ -59,7 +61,7 @@ export function config() {
     for (const [id, v] of Object.entries({ ...DEFAULT_CONFIG[name], ...(stored[name] || {}) })) out[id] = { ...(DEFAULT_CONFIG[name][id] || {}), ...v, id };
     return out;
   };
-  cfgMemo = { categories: mergeMap('categories'), platforms: mergeMap('platforms'), currency: stored.currency || DEFAULT_CONFIG.currency };
+  cfgMemo = { categories: mergeMap('categories'), platforms: mergeMap('platforms'), currency: stored.currency || DEFAULT_CONFIG.currency, autoLog: stored.autoLog || null };
   cfgVer = state.version;
   return cfgMemo;
 }
@@ -168,4 +170,24 @@ export function whenText(date) {
   if (n === 1) return 'tomorrow';
   if (n < 7) return `in ${n} days`;
   return fmt.short(date);
+}
+
+/* ---------- payments to log in the journal (see autolog.js) ---------- */
+
+/** The payments to log now: [{ sub, date, key, entry }]. Pure, for tests. */
+export function duePayments(on = today()) {
+  const since = config().autoLog;
+  if (!isDate(since) || since > on) return [];
+  const spend = J.activeList(J.config().logCats).find(c => c.spend);
+  const out = [];
+  for (const sub of active()) {
+    for (const date of billingsBetween(sub, since, on)) {
+      if (sub.logged && sub.logged[date]) continue;
+      out.push({
+        sub, date, key: `log:sub-${sub.id}-${date}`,
+        entry: { date, time: '09:00', cat: spend ? spend.id : 'spending', text: sub.name, amount: myCost(sub, date), spendCat: 'bills', fromSub: sub.id, createdAt: Date.now() },
+      });
+    }
+  }
+  return out;
 }

@@ -30,6 +30,8 @@ const SYNC_TEXT = {
 
 export function mountHeader({ autoUnlock = false } = {}) {
   mountThemeControls();
+  mountPaletteKey();
+  placeToolButtons();
 
   const slot = document.getElementById('account-slot');
   let justSignedIn = false;
@@ -199,6 +201,51 @@ function avatarButton(u, sync) {
   const dot = sync ? `<span class="sync-dot" data-state="${sync}"></span>` : '';
   return `<button class="icon-btn has-avatar" type="button" data-act="menu" aria-haspopup="menu" aria-expanded="false"
             aria-label="Account: ${esc(u.name || u.email)}" title="${esc(sync ? SYNC_TEXT[sync] : 'No access to data')}">${face}${dot}</button>`;
+}
+
+/* ----- phones: a tool's settings button joins the top bar ----- */
+
+/* On phones the tab bar moves to the bottom and the add button floats above
+   it (see style.css), so the tool's other buttons (settings) move up into
+   the top bar instead of keeping a row of their own. They move back on
+   wider screens. Their click handlers travel with them. */
+function placeToolButtons() {
+  const bar = document.querySelector('.toolbar:has(> .tabs)');
+  const actions = document.querySelector('.topbar-actions');
+  const slot = document.getElementById('account-slot');
+  if (!bar || !actions || !slot) return;
+  const buttons = [...bar.querySelectorAll(':scope > .icon-btn:not(.add-btn)')];
+  if (!buttons.length) return;
+  const phone = matchMedia('(max-width: 720px)');
+  const place = () => {
+    for (const b of buttons) {
+      if (phone.matches) { b.classList.add('is-moved'); actions.insertBefore(b, slot); }
+      else { b.classList.remove('is-moved'); bar.appendChild(b); }
+    }
+  };
+  place();
+  phone.addEventListener('change', place);
+}
+
+/* ----- command palette: Ctrl+K / ⌘K, or the search button ----- */
+
+function mountPaletteKey() {
+  const open = () => import('./palette.js').then(m => m.openPalette()).catch(e => console.error(e));
+  const actions = document.querySelector('.topbar-actions');
+  if (actions && !actions.querySelector('[data-act=palette]')) {
+    const b = document.createElement('button');
+    b.className = 'icon-btn';
+    b.type = 'button';
+    b.dataset.act = 'palette';
+    b.setAttribute('aria-label', 'Go to or do something (Ctrl+K)');
+    b.title = navigator.platform && /Mac|iP/.test(navigator.platform) ? 'Go to… (⌘K)' : 'Go to… (Ctrl+K)';
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>';
+    b.addEventListener('click', open);
+    actions.insertBefore(b, actions.firstChild);
+  }
+  addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') { e.preventDefault(); open(); }
+  });
 }
 
 /* ----- keep palette + custom colours in sync across devices ----- */

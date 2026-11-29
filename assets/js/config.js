@@ -13,5 +13,10 @@
 
 export const firebaseConfig = null;
 
+/* App Check (optional, see SETUP.md): { provider: 'enterprise' | 'v3', siteKey }.
+   Written by the deploy from the APPCHECK_SITE_KEY / APPCHECK_PROVIDER
+   repository variables; null leaves App Check off. */
+export const appCheckConfig = null;
+
 /* Pinned Firebase web SDK, loaded straight from Google's CDN. */
 export const FIREBASE_SDK = 'https://www.gstatic.com/firebasejs/13.2.0';

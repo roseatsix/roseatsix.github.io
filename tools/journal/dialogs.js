@@ -4,6 +4,7 @@ import { openDialog, esc, toast, busy } from '../../assets/js/ui/dom.js';
 import * as M from './model.js';
 import { ICONS } from './views.js';
 import { openBackupDialog } from '../../assets/js/ui/backup.js';
+import { makeCalendar, downloadCalendar } from '../../assets/js/core/ics.js';
 import { eraseStore } from '../../assets/js/core/backup.js';
 import { FIELD_TYPES, renderFieldInputs, applyFieldClick, collectFields, fieldList } from './fields.js';
 
@@ -344,6 +345,9 @@ export function openSettingsDialog() {
         <button class="btn btn-ghost btn-sm" type="button" data-add="spendCats">${ICONS.plus}Add spending category</button>
         <h3>Currency</h3>
         <select class="input currency-select" data-currency aria-label="Currency">${M.CURRENCIES.map(c => `<option>${c}</option>`).join('')}</select>
+        <h3>Calendar</h3>
+        <button class="btn btn-ghost btn-sm" type="button" data-ics>Add dated tasks to my calendar…</button>
+        <p class="hint">Downloads a calendar file with your unfinished tasks from today on (timed ones remind you 30 minutes before). Download it again after changes; events update rather than double. The file isn't encrypted.</p>
         <h3>Backup &amp; reset</h3>
         <div class="button-row">
           <button class="btn btn-ghost btn-sm" type="button" data-backup>Backup &amp; restore…</button>
@@ -363,6 +367,7 @@ export function openSettingsDialog() {
         if (e.target.closest('[data-close]')) close();
         if (e.target.closest('[data-backup]')) openBackupDialog();
         if (e.target.closest('[data-erase]')) { await openEraseDialog(); draw(); }
+        if (e.target.closest('[data-ics]')) exportTasks();
       });
       const resetBtn = el.querySelector('[data-reset-cats]');
       confirmButton(resetBtn, 'Tap again to reset categories', async () => {
@@ -589,4 +594,17 @@ export function openHabitsDialog() {
       });
     },
   });
+}
+
+/* Unfinished tasks with a date, today onwards, as a calendar file. */
+function exportTasks() {
+  const t = M.today();
+  const tasks = M.idx().tasks.filter(x => !x.done && M.isDate(x.due) && x.due >= t);
+  if (!tasks.length) { toast('No unfinished tasks with a date from today on'); return; }
+  const events = tasks.map(x => ({
+    uid: `task-${x.id}@roseatsix`, date: x.due, time: /^\d{2}:\d{2}$/.test(x.time || '') ? x.time : undefined,
+    title: x.title || 'Task', description: x.notes || '', remind: /^\d{2}:\d{2}$/.test(x.time || '') ? 30 : undefined,
+  }));
+  downloadCalendar('rose-at-six-tasks.ics', makeCalendar('Tasks', events));
+  toast(`${events.length} ${events.length === 1 ? 'task' : 'tasks'} in the calendar file`);
 }

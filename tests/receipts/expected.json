@@ -1,0 +1,37 @@
+{
+  "cafe-service-tax.txt": {
+    "shop": "Kopi Senja", "date": "2026-10-12",
+    "items": [["Es Kopi Susu", 2, 25000], ["Croissant Butter", 1, 32000], ["Matcha Latte", 1, 38000]],
+    "subtotal": 120000, "servicePct": 5, "taxPct": 10, "total": 138600
+  },
+  "cents.txt": {
+    "shop": "Superindo", "date": "2026-11-20",
+    "items": [["Roti Gandum", 1, 15000], ["Susu Uht 1l", 2, 18500]],
+    "total": 52000
+  },
+  "english.txt": {
+    "shop": "Green Bowl Salads", "date": "2026-11-20",
+    "items": [["Caesar Salad", 1, 65000], ["Lemonade", 2, 20000]],
+    "subtotal": 105000, "discount": 10000, "total": 95000
+  },
+  "item-discount.txt": {
+    "shop": "Toko Buku Ceria", "date": "2026-09-05",
+    "items": [["Buku Tulis A5", 1, 21000], ["Pulpen Gel Biru", 1, 12000], ["Pensil 2b", 1, 6000]],
+    "total": 39000
+  },
+  "minimarket.txt": {
+    "shop": "Indomaret", "date": "2026-11-01",
+    "items": [["Aqua 600ml", 2, 4000], ["Roti Tawar Sari", 1, 17500], ["Indomie Goreng", 5, 3100]],
+    "total": 41000
+  },
+  "no-total.txt": {
+    "shop": "Warung Bu Sri", "date": null,
+    "items": [["Nasi Goreng", 1, 20000], ["Teh Hangat", 1, 5000]],
+    "totalPrinted": false
+  },
+  "rounding-no-cents.txt": {
+    "shop": "Rm Padang Sederhana", "date": "2026-11-14",
+    "items": [["Nasi Rendang", 1, 28000], ["Ayam Pop", 1, 25000], ["Es Teh Manis", 1, 6000]],
+    "subtotal": 59000, "taxPct": 10, "rounding": 100, "total": 65000
+  }
+}
