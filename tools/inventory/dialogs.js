@@ -615,50 +615,59 @@ export function openSpotSession(start = {}) {
   const last = readLast();
   let room = start.room || (cfg.rooms[last.room] ? last.room : (rooms[0] && rooms[0].id) || '');
   let spotId = start.spotId !== undefined ? start.spotId : (room === last.room ? last.spotId || '' : '');
+  const chosen = !!start.room || !!last.room;   // ask where only the first time
   const added = [];   // this session: { key, name, qty, category }
+  const X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>';
+  const GO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13"/><path d="m13 7 5 5-5 5"/></svg>';
+  const CARET = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>';
 
   return openDialog({
     label: 'Catalogue a spot',
     render(el, close) {
-      el.closest('dialog').classList.add('is-wide');
-      const spotOptions = () => M.roomSpots(room).map(sp => `<option value="${sp.id}" ${sp.id === spotId ? 'selected' : ''}>${esc(sp.name)}</option>`).join('');
+      const spotOpts = () => `<option value="">Anywhere in the room</option>${M.roomSpots(room).map(sp => `<option value="${sp.id}" ${sp.id === spotId ? 'selected' : ''}>${esc(sp.name)}</option>`).join('')}<option value="__new">New spot…</option>`;
+      const spotName = () => (spotId && (M.roomSpots(room).find(sp => sp.id === spotId) || {}).name) || '';
+      const whereText = () => [M.room(room).name, spotName()].filter(Boolean).join(' › ');
       el.innerHTML = `
-        <h2>Catalogue a spot</h2>
-        <p class="hint">Choose where you are, then type each thing and press Enter. Paste a list to add many at once. Quantities like <code>pens x5</code> or <code>3 gunting</code> work; the category is guessed, tap it to change.</p>
-        <div class="field-grid i-where-pick">
-          <label class="field"><span class="field-label">Room</span>
-            <select class="input" data-q="room">${rooms.map(r => `<option value="${r.id}" ${r.id === room ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select></label>
-          <label class="field"><span class="field-label">Spot</span>
-            <select class="input" data-q="spot"><option value="">No particular spot</option>${spotOptions()}<option value="__new">New spot…</option></select></label>
+        <h2 class="i-q-title">Catalogue a spot</h2>
+        <button type="button" class="i-q-where" data-q="where" aria-expanded="${!chosen}">${ICONS.pin}<span data-where>${esc(whereText())}</span>${CARET}</button>
+        <div class="i-q-pick" ${chosen ? 'hidden' : ''}>
+          <select class="input" data-q="room" aria-label="Room">${rooms.map(r => `<option value="${r.id}" ${r.id === room ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select>
+          <select class="input" data-q="spot" aria-label="Spot">${spotOpts()}</select>
+          <div class="i-q-newspot" hidden><input class="input" data-q="newspot" placeholder="New spot, e.g. Table 1" maxlength="40" aria-label="New spot name"><button class="btn btn-ghost btn-sm" type="button" data-q="addspot">Add</button></div>
         </div>
-        <label class="field i-newspot" hidden><span class="field-label">New spot in this room</span>
-          <span class="i-newspot-row"><input class="input" data-q="newspot" placeholder="e.g. Table 1, Top drawer" maxlength="40"><button class="btn btn-ghost btn-sm" type="button" data-q="addspot">Add</button></span></label>
-        <form class="i-quick" autocomplete="off">
-          <textarea class="input i-quick-in" rows="1" placeholder="Type a thing, press Enter…" aria-label="Thing to add" enterkeyhint="enter"></textarea>
-          <button class="btn btn-primary" type="submit">${ICONS.plus}Add</button>
+        <form class="i-q-form" autocomplete="off">
+          <input class="i-q-in" placeholder="Type a thing, press Enter" aria-label="Thing to add" enterkeyhint="send" autocapitalize="sentences">
+          <button class="i-q-go" type="submit" aria-label="Add">${GO}</button>
         </form>
-        <p class="i-quick-count hint" aria-live="polite"></p>
-        <ul class="i-quick-list"></ul>
-        <div class="dialog-actions"><button class="btn btn-ghost" type="button" data-q="details">Add one with all details…</button><span class="spacer"></span><button class="btn btn-primary" type="button" data-q="done">Done</button></div>`;
+        <p class="i-q-tip">Try “pens x5” or “3 gunting”. Paste a list to add many at once.</p>
+        <section class="i-q-added" hidden>
+          <h3 class="i-q-head"><span>Added</span><span data-count></span></h3>
+          <ul class="i-q-list"></ul>
+        </section>
+        <div class="i-q-foot"><button class="btn btn-text" type="button" data-q="details">Use the full form</button><button class="btn btn-primary" type="button" data-q="done">Done</button></div>`;
 
       const $ = sel => el.querySelector(sel);
-      const input = $('.i-quick-in');
-      const list = $('.i-quick-list');
-      const catSelect = (k, cur) => `<select class="i-quick-cat" data-cat="${k}" aria-label="Category">${['', ...cats.map(c => c.id)].map(id => `<option value="${id}" ${id === cur ? 'selected' : ''}>${id ? esc(M.category(id).name) : 'No category'}</option>`).join('')}</select>`;
+      const input = $('.i-q-in');
+      const list = $('.i-q-list');
+      const catSelect = (k, cur) => `<select class="i-q-cat" data-cat="${k}" aria-label="Category">${['', ...cats.map(c => c.id)].map(id => `<option value="${id}" ${id === cur ? 'selected' : ''}>${id ? esc(M.category(id).name) : 'No category'}</option>`).join('')}</select>`;
       const draw = () => {
+        $('[data-where]').textContent = whereText();
+        $('.i-q-added').hidden = !added.length;
+        $('[data-count]').textContent = added.length || '';
         list.innerHTML = added.map(a => `
-          <li data-key="${a.key}"><span class="i-quick-name">${esc(a.name)}${a.qty > 1 ? ` <span class="i-qty">×${a.qty}</span>` : ''}</span>
-            ${catSelect(a.key, a.category)}
-            <button class="icon-btn" type="button" data-undo="${a.key}" aria-label="Remove ${esc(a.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></li>`).join('');
-        const where = [M.room(room).name, spotId && (M.roomSpots(room).find(sp => sp.id === spotId) || {}).name].filter(Boolean).join(' › ');
-        $('.i-quick-count').textContent = added.length ? `${added.length} added to ${where} this time` : '';
+          <li data-key="${a.key}">
+            <span class="i-q-name">${esc(a.name)}${a.qty > 1 ? `<span class="i-q-qty">×${a.qty}</span>` : ''}</span>
+            <span class="i-q-catwrap ${a.category ? '' : 'is-none'}">${catSelect(a.key, a.category)}</span>
+            <button class="i-q-undo" type="button" data-undo="${a.key}" aria-label="Remove ${esc(a.name)}">${X}</button>
+          </li>`).join('');
       };
       const remember = () => saveLast({ room, spotId });
+      const togglePick = open => { $('.i-q-pick').hidden = !open; $('[data-q=where]').setAttribute('aria-expanded', String(open)); };
 
       const addLines = async text => {
         const lines = String(text).split(/\r?\n/).map(parseLine).filter(Boolean);
         if (!lines.length) return;
-        const spot = spotId ? (M.roomSpots(room).find(sp => sp.id === spotId) || {}).name || '' : '';
+        const spot = spotName();
         const known = M.allItems().map(i => ({ name: i.name, category: i.category })).concat(added);
         for (const { name, qty } of lines) {
           const key = 'item:' + M.newId();
@@ -669,18 +678,16 @@ export function openSpotSession(start = {}) {
           added.unshift(a); known.push(a);
         }
         remember();
+        togglePick(false);
         draw();
       };
 
-      $('.i-quick').addEventListener('submit', async e => {
+      $('.i-q-form').addEventListener('submit', async e => {
         e.preventDefault();
         const text = input.value;
         input.value = '';
         input.focus();
         try { await addLines(text); } catch (err) { input.value = text; }
-      });
-      input.addEventListener('keydown', e => {
-        if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('.i-quick').requestSubmit(); }
       });
       // pasting a list adds every line
       input.addEventListener('paste', e => {
@@ -693,18 +700,22 @@ export function openSpotSession(start = {}) {
         const t = e.target;
         if (t.dataset.q === 'room') {
           room = t.value; spotId = '';
-          $('[data-q=spot]').innerHTML = `<option value="">No particular spot</option>${spotOptions()}<option value="__new">New spot…</option>`;
-          $('.i-newspot').hidden = true; remember(); draw();
+          $('[data-q=spot]').innerHTML = spotOpts();
+          $('.i-q-newspot').hidden = true; remember(); draw();
         } else if (t.dataset.q === 'spot') {
-          if (t.value === '__new') { $('.i-newspot').hidden = false; $('[data-q=newspot]').focus(); return; }
-          spotId = t.value; $('.i-newspot').hidden = true; remember(); draw(); input.focus();
+          if (t.value === '__new') { $('.i-q-newspot').hidden = false; $('[data-q=newspot]').focus(); return; }
+          spotId = t.value; $('.i-q-newspot').hidden = true; remember(); draw(); togglePick(false); input.focus();
         } else if (t.dataset.cat) {
           const a = added.find(x => x.key === t.dataset.cat);
           const cur = M.clone(M.get(a.key));
           if (!cur) return;
           a.category = cur.category = t.value;
+          t.parentElement.classList.toggle('is-none', !t.value);
           await save(a.key, cur);
         }
+      });
+      el.addEventListener('keydown', e => {
+        if (e.key === 'Enter' && e.target.dataset.q === 'newspot') { e.preventDefault(); $('[data-q=addspot]').click(); }
       });
       el.addEventListener('click', async e => {
         const q = e.target.closest('[data-q]')?.dataset.q;
@@ -714,20 +725,21 @@ export function openSpotSession(start = {}) {
           if (i >= 0) { await remove(added[i].key); added.splice(i, 1); draw(); input.focus(); }
           return;
         }
+        if (q === 'where') { togglePick($('.i-q-pick').hidden); return; }
         if (q === 'addspot') {
           const name = $('[data-q=newspot]').value.trim();
           if (!name) { $('[data-q=newspot]').focus(); return; }
           const same = M.roomSpots(room).find(sp => sp.name.toLowerCase() === name.toLowerCase());
           spotId = same ? same.id : await addSpot(room, name);
-          $('[data-q=spot]').innerHTML = `<option value="">No particular spot</option>${spotOptions()}<option value="__new">New spot…</option>`;
-          $('.i-newspot').hidden = true; $('[data-q=newspot]').value = '';
-          remember(); draw(); input.focus();
+          $('[data-q=spot]').innerHTML = spotOpts();
+          $('.i-q-newspot').hidden = true; $('[data-q=newspot]').value = '';
+          remember(); draw(); togglePick(false); input.focus();
         }
-        if (q === 'details') { close(); openItemDialog(null, { room, spotId: spotId || null, spot: spotId ? (M.roomSpots(room).find(sp => sp.id === spotId) || {}).name || '' : '' }); }
+        if (q === 'details') { close(); openItemDialog(null, { room, spotId: spotId || null, spot: spotName() }); }
         if (q === 'done') close();
       });
       draw();
-      setTimeout(() => input.focus(), 50);
+      setTimeout(() => (chosen ? input : $('[data-q=room]')).focus(), 50);
     },
   }).then(() => { if (added.length) toast(`${added.length} ${added.length === 1 ? 'thing' : 'things'} added`); });
 }
