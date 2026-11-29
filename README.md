@@ -17,7 +17,13 @@ sign-in and end-to-end encrypted, item-level sync across devices.
 - `assets/js/core/ics.js`: calendar files (subscription renewals, dated tasks)
 - `firestore.rules`: database rules (owner-only, append-only history)
 - `tools/journal/`: tasks, interstitial log, week/month/year calendars with holidays and events, budget, activity, habits
-- `tools/inventory/`: home inventory (items, rooms, replacements, declutter suggestions, wishlist)
+- `tools/inventory/`: home inventory (items, rooms, replacements, declutter suggestions, wishlist).
+  The + button opens "Catalogue a spot": pick a room and spot once, then type a thing and
+  press Enter (or paste a list). Quantities ("pens x5", "3 gunting") and categories are
+  worked out in `quick.js` (learnt from your own items first, then common English and
+  Indonesian words); details can be added later. Typing something already catalogued in
+  that room and spot (in the quick dialog or the full form) adds to its quantity instead of
+  making a duplicate; details from the full form fill only what the item didn't have yet.
 - `tools/subscriptions/`: subscriptions (price changes, shared plans, renewals)
 - `tools/split/`: bill splitter (many receipts, by-item splits, settle up, share picture)
 - `tools/documents/`: document toolkit (merge, pages, compress, convert, text & OCR), all in the browser

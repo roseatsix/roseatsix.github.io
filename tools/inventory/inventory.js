@@ -58,7 +58,8 @@ main.addEventListener('click', e => {
     case 'gate':
       if (S.getState().status === 'error') return S.retry();
       return document.querySelector('#account-slot [data-act]')?.click();
-    case 'new-item': return D.openItemDialog(null);
+    case 'new-item': return D.openSpotSession();
+    case 'catalogue': return D.openSpotSession({ room: b.dataset.room, spotId: b.dataset.spot || '' });
     case 'new-wish': return D.openItemDialog(null, { status: 'wish', acquired: null, condition: '' });
     case 'open-item': return D.openItemDialog(id);
     case 'used': return D.markUsed(id).catch(fail);
@@ -103,7 +104,7 @@ main.addEventListener('toggle', e => {
 document.querySelector('[data-act=add]')?.addEventListener('click', () => {
   if (!ui.loaded) return toast('Unlock first');
   if (ui.view === 'wishlist') D.openItemDialog(null, { status: 'wish', acquired: null, condition: '' });
-  else D.openItemDialog(null);
+  else D.openSpotSession();   // many things at once; the full form is one tap away inside
 });
 document.querySelector('[data-act=settings]')?.addEventListener('click', () => {
   if (ui.loaded) D.openSettingsDialog(); else toast('Unlock first');

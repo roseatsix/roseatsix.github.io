@@ -128,3 +128,58 @@
 .i-expiry { margin-top: 10px; }
 .i-expiry .hint { margin: 6px 2px 0; }
 .i-kind { font-weight: 700; color: var(--text); }
+
+/* Catalogue a spot (dialogs.js): a title, where you are, one line to type in, what you added */
+.i-q-title { margin: 0 40px 6px 0; }
+.i-q-where {
+  display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 6px 10px 6px 8px; margin: 0 0 14px -2px;
+  border: 0; border-radius: 999px; background: var(--neutral-soft, color-mix(in oklab, var(--text) 6%, var(--surface)));
+  color: var(--text); font: inherit; font-size: .9rem; font-weight: 650; cursor: pointer;
+}
+.i-q-where span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.i-q-where svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; color: var(--text-muted); }
+.i-q-where[aria-expanded="true"] svg:last-child { transform: rotate(180deg); }
+.i-q-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: -4px 0 14px; }
+.i-q-pick .input { min-height: 40px; font-size: .92rem; }
+.i-q-newspot { grid-column: 1 / -1; display: flex; gap: 8px; }
+.i-q-newspot .input { flex: 1; }
+.i-q-newspot[hidden] { display: none; }
+
+.i-q-form {
+  display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 16px;
+  border: 1.5px solid var(--border); border-radius: 999px; background: var(--surface);
+}
+.i-q-form:focus-within { border-color: color-mix(in oklab, var(--flower) 60%, var(--border)); }
+.i-q-in { flex: 1; min-width: 0; height: 42px; border: 0; outline: none; background: none; color: var(--text); font: inherit; font-size: 1.05rem; }
+.i-q-go { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--button-bg); color: var(--button-text); cursor: pointer; }
+.i-q-go svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+.i-q-added { margin-top: 18px; }
+.i-q-head { display: flex; justify-content: space-between; margin: 0 0 4px; font-family: var(--font-body); font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); }
+.i-q-list { list-style: none; margin: 0; padding: 0; max-height: 42vh; overflow-y: auto; }
+.i-q-list li { display: flex; align-items: center; gap: 10px; min-height: 44px; border-top: 1px solid color-mix(in oklab, var(--border) 60%, transparent); animation: i-in .2s ease-out; }
+.i-q-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.i-q-qty { margin-left: 6px; font-size: .82rem; font-weight: 700; color: var(--text-muted); }
+.i-q-more { margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: var(--leaf-soft); color: var(--leaf-deep); font-size: .72rem; font-weight: 800; }
+/* the category reads as quiet text; tap it to change */
+.i-q-catwrap { position: relative; flex: none; max-width: 46%; }
+.i-q-cat {
+  appearance: none; -webkit-appearance: none; max-width: 100%; padding: 4px 16px 4px 4px; border: 0; background: none;
+  color: var(--text-muted); font: inherit; font-size: .82rem; text-align: right; text-overflow: ellipsis; cursor: pointer;
+}
+.i-q-catwrap::after { content: ""; position: absolute; right: 4px; top: 50%; width: 5px; height: 5px; margin-top: -4px; border-right: 1.5px solid var(--text-muted); border-bottom: 1.5px solid var(--text-muted); transform: rotate(45deg); pointer-events: none; }
+.i-q-catwrap.is-none .i-q-cat { color: var(--flower-deep); }
+.i-q-undo { flex: none; display: grid; place-items: center; width: 30px; height: 30px; margin-right: -6px; border: 0; border-radius: 50%; background: none; color: var(--text-muted); cursor: pointer; }
+.i-q-undo:hover { background: var(--neutral-soft, color-mix(in oklab, var(--text) 6%, var(--surface))); color: var(--text); }
+.i-q-undo svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.i-q-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 18px; }
+.i-q-foot .btn-text { padding-left: 0; font-size: .88rem; color: var(--text-muted); }
+@keyframes i-in { from { opacity: 0; transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .i-q-list li { animation: none; } }
+
+/* Rooms: add things straight into a room or spot */
+.i-room .panel-head .count { margin-left: auto; }
+.i-addhere { width: 32px; height: 32px; margin-left: 6px; }
+.i-addhere svg, .i-addspot svg, .i-emptyspots svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.i-addspot { margin-left: auto; padding: 0 4px; font-size: .74rem; text-transform: none; letter-spacing: 0; display: inline-flex; align-items: center; gap: 3px; }
+.i-emptyspots { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; }

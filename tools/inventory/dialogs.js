@@ -6,6 +6,7 @@ import { navRows, openNameEditor, PLUS, plural } from '../../assets/js/ui/name-l
 import { eraseStore } from '../../assets/js/core/backup.js';
 import * as M from './model.js';
 import { ICONS } from './views.js';
+import { parseLine, guessCategory, findSame, mergeInto } from './quick.js';
 
 let store = null;
 export function useStore(s) { store = s; }
@@ -290,6 +291,16 @@ export function openItemDialog(id, defaults = {}) {
           } else {
             next.replace = null;
           }
+        }
+        // already catalogued in this room and spot? then there's more of it (see mergeInto)
+        const same = !existing && !wish ? findSame(M.allItems(), next.name, next.room, next.spotId) : null;
+        if (same) {
+          const sameKey = 'item:' + same.id;
+          const merged = mergeInto(M.get(sameKey), next);
+          await busy(form.querySelector('[type=submit]'), 'Saving…', () => save(sameKey, merged));
+          toast(`Added ${next.qty} more to ${merged.name} (now ${merged.qty})`);
+          close(true);
+          return;
         }
         await busy(form.querySelector('[type=submit]'), 'Saving…', () => save(key, next));
         if (!existing) toast(wish ? 'Added to your wishlist' : `Added ${name}`);
@@ -593,4 +604,171 @@ function openEraseDialog() {
       });
     },
   });
+}
+
+/* ---------- Catalogue a spot: many things, one after another ---------- */
+
+const LAST_SPOT = 'ras-inventory-last-spot';
+const readLast = () => { try { return JSON.parse(localStorage.getItem(LAST_SPOT) || 'null') || {}; } catch (e) { return {}; } };
+const saveLast = v => { try { localStorage.setItem(LAST_SPOT, JSON.stringify(v)); } catch (e) { /* ignore */ } };
+
+/**
+ * Pick the room and spot once, then type a name and press Enter for each
+ * thing there (or paste a list, one per line). Each is saved straight away,
+ * with its quantity read from what you typed ("pens x5") and its category
+ * guessed; details can wait.
+ */
+export function openSpotSession(start = {}) {
+  const cfg = M.config();
+  const rooms = M.activeList(cfg.rooms);
+  const cats = M.activeList(cfg.categories);
+  const last = readLast();
+  let room = start.room || (cfg.rooms[last.room] ? last.room : (rooms[0] && rooms[0].id) || '');
+  let spotId = start.spotId !== undefined ? start.spotId : (room === last.room ? last.spotId || '' : '');
+  const chosen = !!start.room || !!last.room;   // ask where only the first time
+  // this session's rows: { key, name, qty, category, created, startQty }
+  // created: a new item; otherwise more of one that was already there (startQty is what it had)
+  const added = [];
+  const X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>';
+  const GO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13"/><path d="m13 7 5 5-5 5"/></svg>';
+  const CARET = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>';
+
+  return openDialog({
+    label: 'Catalogue a spot',
+    render(el, close) {
+      const spotOpts = () => `<option value="">Anywhere in the room</option>${M.roomSpots(room).map(sp => `<option value="${sp.id}" ${sp.id === spotId ? 'selected' : ''}>${esc(sp.name)}</option>`).join('')}<option value="__new">New spot…</option>`;
+      const spotName = () => (spotId && (M.roomSpots(room).find(sp => sp.id === spotId) || {}).name) || '';
+      const whereText = () => [M.room(room).name, spotName()].filter(Boolean).join(' › ');
+      el.innerHTML = `
+        <h2 class="i-q-title">Catalogue a spot</h2>
+        <button type="button" class="i-q-where" data-q="where" aria-expanded="${!chosen}">${ICONS.pin}<span data-where>${esc(whereText())}</span>${CARET}</button>
+        <div class="i-q-pick" ${chosen ? 'hidden' : ''}>
+          <select class="input" data-q="room" aria-label="Room">${rooms.map(r => `<option value="${r.id}" ${r.id === room ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select>
+          <select class="input" data-q="spot" aria-label="Spot">${spotOpts()}</select>
+          <div class="i-q-newspot" hidden><input class="input" data-q="newspot" placeholder="New spot, e.g. Table 1" maxlength="40" aria-label="New spot name"><button class="btn btn-ghost btn-sm" type="button" data-q="addspot">Add</button></div>
+        </div>
+        <form class="i-q-form" autocomplete="off">
+          <input class="i-q-in" placeholder="Type a thing, e.g. pens x5" aria-label="Thing to add (paste a list to add many)" enterkeyhint="send" autocapitalize="sentences">
+          <button class="i-q-go" type="submit" aria-label="Add">${GO}</button>
+        </form>
+        <section class="i-q-added" hidden>
+          <h3 class="i-q-head"><span>Added</span><span data-count></span></h3>
+          <ul class="i-q-list"></ul>
+        </section>
+        <div class="i-q-foot"><button class="btn btn-text" type="button" data-q="details">Use the full form</button><button class="btn btn-primary" type="button" data-q="done">Done</button></div>`;
+
+      const $ = sel => el.querySelector(sel);
+      const input = $('.i-q-in');
+      const list = $('.i-q-list');
+      const catSelect = (k, cur) => `<select class="i-q-cat" data-cat="${k}" aria-label="Category">${['', ...cats.map(c => c.id)].map(id => `<option value="${id}" ${id === cur ? 'selected' : ''}>${id ? esc(M.category(id).name) : 'No category'}</option>`).join('')}</select>`;
+      const draw = () => {
+        $('[data-where]').textContent = whereText();
+        $('.i-q-added').hidden = !added.length;
+        $('[data-count]').textContent = added.length || '';
+        list.innerHTML = added.map(a => `
+          <li data-key="${a.key}">
+            <span class="i-q-name">${esc(a.name)}${a.qty > 1 ? `<span class="i-q-qty">×${a.qty}</span>` : ''}${!a.created ? `<span class="i-q-more">+${a.qty - a.startQty}</span>` : ''}</span>
+            <span class="i-q-catwrap ${a.category ? '' : 'is-none'}">${catSelect(a.key, a.category)}</span>
+            <button class="i-q-undo" type="button" data-undo="${a.key}" aria-label="Remove ${esc(a.name)}">${X}</button>
+          </li>`).join('');
+      };
+      const remember = () => saveLast({ room, spotId });
+      const togglePick = open => { $('.i-q-pick').hidden = !open; $('[data-q=where]').setAttribute('aria-expanded', String(open)); };
+
+      const addLines = async text => {
+        const lines = String(text).split(/\r?\n/).map(parseLine).filter(Boolean);
+        if (!lines.length) return;
+        const spot = spotName();
+        const known = M.allItems().map(i => ({ name: i.name, category: i.category })).concat(added);
+        for (const { name, qty } of lines) {
+          // already here (from before, or earlier in this session)? then there's just more of it
+          const same = findSame(M.allItems(), name, room, spotId);
+          const row = same ? added.find(x => x.key === 'item:' + same.id) : null;
+          if (same) {
+            const key = 'item:' + same.id;
+            const cur = M.clone(M.get(key));
+            const before = Number(cur.qty) || 1;
+            cur.qty = before + qty;
+            await save(key, cur);
+            if (row) { row.qty = cur.qty; added.splice(added.indexOf(row), 1); added.unshift(row); }
+            else added.unshift({ key, name: cur.name, qty: cur.qty, category: cur.category || '', created: false, startQty: before });
+            continue;
+          }
+          const key = 'item:' + M.newId();
+          const category = guessCategory(name, known, cats.map(c => c.id));
+          await save(key, { name, qty, category, room, spotId: spotId || null, spot, status: 'owned', acquired: null, replace: null, lastReplaced: null,
+            price: null, notes: '', link: '', condition: 'good', lastUsed: null, sentimental: false, createdAt: Date.now() });
+          const a = { key, name, qty, category, created: true, startQty: 0 };
+          added.unshift(a); known.push(a);
+        }
+        remember();
+        togglePick(false);
+        draw();
+      };
+
+      $('.i-q-form').addEventListener('submit', async e => {
+        e.preventDefault();
+        const text = input.value;
+        input.value = '';
+        input.focus();
+        try { await addLines(text); } catch (err) { input.value = text; }
+      });
+      // pasting a list adds every line
+      input.addEventListener('paste', e => {
+        const text = e.clipboardData.getData('text/plain');
+        if (!/\n/.test(text.trim())) return;
+        e.preventDefault();
+        addLines(text).catch(() => {});
+      });
+      el.addEventListener('change', async e => {
+        const t = e.target;
+        if (t.dataset.q === 'room') {
+          room = t.value; spotId = '';
+          $('[data-q=spot]').innerHTML = spotOpts();
+          $('.i-q-newspot').hidden = true; remember(); draw();
+        } else if (t.dataset.q === 'spot') {
+          if (t.value === '__new') { $('.i-q-newspot').hidden = false; $('[data-q=newspot]').focus(); return; }
+          spotId = t.value; $('.i-q-newspot').hidden = true; remember(); draw(); togglePick(false); input.focus();
+        } else if (t.dataset.cat) {
+          const a = added.find(x => x.key === t.dataset.cat);
+          const cur = M.clone(M.get(a.key));
+          if (!cur) return;
+          a.category = cur.category = t.value;
+          t.parentElement.classList.toggle('is-none', !t.value);
+          await save(a.key, cur);
+        }
+      });
+      el.addEventListener('keydown', e => {
+        if (e.key === 'Enter' && e.target.dataset.q === 'newspot') { e.preventDefault(); $('[data-q=addspot]').click(); }
+      });
+      el.addEventListener('click', async e => {
+        const q = e.target.closest('[data-q]')?.dataset.q;
+        const undo = e.target.closest('[data-undo]');
+        if (undo) {
+          const i = added.findIndex(x => x.key === undo.dataset.undo);
+          if (i >= 0) {
+            const a = added[i];
+            if (a.created) await remove(a.key);
+            else { const cur = M.clone(M.get(a.key)); if (cur) { cur.qty = a.startQty; await save(a.key, cur); } }   // only take back what was added now
+            added.splice(i, 1); draw(); input.focus();
+          }
+          return;
+        }
+        if (q === 'where') { togglePick($('.i-q-pick').hidden); return; }
+        if (q === 'addspot') {
+          const name = $('[data-q=newspot]').value.trim();
+          if (!name) { $('[data-q=newspot]').focus(); return; }
+          const same = M.roomSpots(room).find(sp => sp.name.toLowerCase() === name.toLowerCase());
+          spotId = same ? same.id : await addSpot(room, name);
+          $('[data-q=spot]').innerHTML = spotOpts();
+          $('.i-q-newspot').hidden = true; $('[data-q=newspot]').value = '';
+          remember(); draw(); togglePick(false); input.focus();
+        }
+        if (q === 'details') { close(); openItemDialog(null, { room, spotId: spotId || null, spot: spotName() }); }
+        if (q === 'done') close();
+      });
+      draw();
+      setTimeout(() => (chosen ? input : $('[data-q=room]')).focus(), 50);
+    },
+  }).then(() => { if (added.length) toast(`${added.length} ${added.length === 1 ? 'thing' : 'things'} added`); });
 }

@@ -224,12 +224,17 @@ export function renderRooms(ui) {
     const spotList = [...spots.entries()].filter(([, l]) => l.length).sort((a, b) => rank(a[0]) - rank(b[0]) || a[0].localeCompare(b[0]));
     return `
       <section class="panel i-room">
-        <div class="panel-head"><h2>${esc(r.name)}</h2><span class="count">${items.length} ${items.length === 1 ? 'item' : 'items'}</span></div>
-        ${spotList.length ? spotList.map(([s, list]) => `
+        <div class="panel-head"><h2>${esc(r.name)}</h2><span class="count">${items.length} ${items.length === 1 ? 'item' : 'items'}</span>
+          <button class="icon-btn i-addhere" type="button" data-act="catalogue" data-room="${r.id}" aria-label="Add things to ${esc(r.name)}" title="Add things here">${ICONS.plus}</button></div>
+        ${spotList.length ? spotList.map(([s, list]) => {
+          const sp = defined.find(d => d.name === s);
+          return `
           <div class="i-spot">
-            <p class="i-spot-name">${ICONS.pin}${esc(s)}</p>
+            <p class="i-spot-name">${ICONS.pin}${esc(s)}${sp ? `<button class="btn btn-text i-addspot" type="button" data-act="catalogue" data-room="${r.id}" data-spot="${sp.id}">${ICONS.plus}Add here</button>` : ''}</p>
             <ul class="i-list">${sortItems(list, 'name').map(i => itemRow(i, { showWhere: false })).join('')}</ul>
-          </div>`).join('') : '<p class="empty">Nothing here yet.</p>'}
+          </div>`;
+        }).join('') : '<p class="empty">Nothing here yet.</p>'}
+        ${defined.filter(d => !spots.get(d.name)?.length).length ? `<p class="i-emptyspots">${defined.filter(d => !spots.get(d.name)?.length).map(d => `<button class="btn btn-ghost btn-sm" type="button" data-act="catalogue" data-room="${r.id}" data-spot="${d.id}">${ICONS.plus}${esc(d.name)}</button>`).join('')}</p>` : ''}
       </section>`;
   });
   if (unplaced.length) {
