@@ -147,7 +147,8 @@ Appearance has four themes: Rose (the original), Dawn (the "six": a sun rising
 over hills on the hub, Bricolage Grotesque titles, Figtree text, sun marks;
 palettes Sunrise, Tide, Dusk and Pine), Slate (Plus Jakarta Sans, crisp, one
 bright accent) and Paper (id `beacon`; warm paper, Newsreader titles,
-Atkinson Hyperlegible Next text, one quiet accent). `assets/js/theme-boot.js` holds `STYLES` (fonts, app icon,
+Atkinson Hyperlegible Next text, one quiet accent, and an ink drawing of a
+notebook, pen and coffee on the hub). `assets/js/theme-boot.js` holds `STYLES` (fonts, app icon,
 manifest, favicon) and the palettes (each belongs to one style); it sets
 `data-style` on `<html>`, loads the theme's fonts, swaps the icon links and the
 small `#blossom` mark (the rose brand mark stays and takes the palette's
@@ -174,7 +175,7 @@ The hub's highlights suggest a backup when the last one, on any device, is
 ## Phones
 
 Tool pages with tabs show them as a bar along the bottom of the screen
-(icons with small labels); the add button floats above it, and the tool's
+(icons only); the add button floats above it, and the tool's
 settings button moves into the top bar (`placeToolButtons()` in
 `assets/js/ui/header.js`). Light/dark lives in Appearance there. The hub's
 tools are small tiles, three to a row, grouped by area (`assets/js/tools-list.js`).

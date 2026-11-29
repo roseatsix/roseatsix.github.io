@@ -970,16 +970,17 @@ body.has-highlights .hero .lede { display: none; }
 /* tasks: tick box at the far right */
 .hl-check { position: relative; flex: none; display: grid; place-items: center; width: 34px; height: 34px; margin: -4px -6px -4px -2px; cursor: pointer; }
 .hl-check input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
-.hl-box { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; border: 2px solid color-mix(in oklab, var(--hc) 75%, var(--border)); background: var(--surface); color: transparent; }
+/* tick boxes and dates in the text colour: calm, not alarming */
+.hl-box { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; border: 2px solid color-mix(in oklab, var(--text) 78%, var(--surface)); background: var(--surface); color: transparent; }
 .hl-box svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.hl-check input:checked + .hl-box { background: var(--hc); border-color: var(--hc); color: var(--surface); }
-.hl-check input:focus-visible + .hl-box { outline: 2px solid var(--hc); outline-offset: 2px; }
+.hl-check input:checked + .hl-box { background: var(--text); border-color: var(--text); color: var(--surface); }
+.hl-check input:focus-visible + .hl-box { outline: 2px solid var(--text); outline-offset: 2px; }
 .hl-main { flex: 1; min-width: 0; display: grid; color: inherit; text-decoration: none; line-height: 1.3; }
 .hl-type { font-size: .68rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: color-mix(in oklab, var(--hc) 70%, var(--text)); }
 .hl-title { font-size: .95rem; font-weight: 600; overflow-wrap: anywhere; }
 .hl-main:hover .hl-title { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in oklab, var(--hc) 60%, transparent); }
-.hl-meta { flex: none; max-width: 42%; font-size: .8rem; font-weight: 600; color: var(--text-muted); text-align: right; }
-.hl.is-overdue .hl-meta { color: var(--danger); }
+.hl-meta { flex: none; max-width: 42%; font-size: .8rem; font-weight: 600; color: var(--text); text-align: right; }
+.hl.is-overdue .hl-meta { font-weight: 800; }
 .hl.is-done .hl-title { text-decoration: line-through; color: var(--text-muted); }
 .hl-more { margin-top: 2px; }
 .hl-more .btn { min-height: 30px; padding: 2px 6px; font-size: .86rem; }
@@ -1091,10 +1092,9 @@ body.has-highlights .hero .lede { display: none; }
 :root[data-style="beacon"] :is(.footer-blossom, .gate-blossom, .group-head svg) { color: color-mix(in oklab, var(--text-muted) 70%, var(--bg)); }
 :root[data-style="beacon"] .avatar-initial { color: var(--text); }
 /* tick boxes: soft grey until ticked, then the accent (like Lumen) */
-:root[data-style="beacon"] :is(.tick-box, .hl-box) { border: 1.5px solid color-mix(in oklab, var(--text) 14%, transparent); background: var(--neutral-soft); }
-:root[data-style="beacon"] .tick input:checked + .tick-box,
-:root[data-style="beacon"] .hl-check input:checked + .hl-box { background: var(--flower); border-color: var(--flower); color: var(--surface); }
-:root[data-style="beacon"] :is(.tick input:focus-visible + .tick-box, .hl-check input:focus-visible + .hl-box) { outline-color: var(--flower); }
+:root[data-style="beacon"] .tick-box { border: 1.5px solid color-mix(in oklab, var(--text) 14%, transparent); background: var(--neutral-soft); }
+:root[data-style="beacon"] .tick input:checked + .tick-box { background: var(--flower); border-color: var(--flower); color: var(--surface); }
+:root[data-style="beacon"] .tick input:focus-visible + .tick-box { outline-color: var(--flower); }
 /* hub rows: the faintest tint of each type's colour */
 :root[data-style="beacon"] .hl-icon { background: color-mix(in oklab, var(--hc) 9%, var(--surface)); color: color-mix(in oklab, var(--hc) 60%, var(--text)); }
 :root[data-style="beacon"] .hl-type { font-weight: 700; color: color-mix(in oklab, var(--hc) 45%, var(--text-muted)); }
@@ -1148,6 +1148,21 @@ body.has-highlights .hero .lede { display: none; }
   :root[data-style="dawn"] .horizon { width: 56%; }
 }
 
+/* Paper's illustration: an ink drawing of an open notebook, a pen and a coffee */
+.inkwork { display: none; }
+:root[data-style="beacon"] .inkwork { display: block; position: absolute; right: 10px; bottom: 6px; width: 330px; height: auto; pointer-events: none; }
+@media (min-width: 900px) { :root[data-style="beacon"] .inkwork { width: 360px; right: 18px; bottom: 12px; } }
+.inkwork .ink { fill: none; stroke: color-mix(in oklab, var(--text) 62%, var(--surface)); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.inkwork .ink.thin { stroke-width: 1.1; stroke: color-mix(in oklab, var(--text) 32%, var(--surface)); }
+.inkwork .ink.pen { stroke-width: 6; stroke: color-mix(in oklab, var(--text) 78%, var(--surface)); }
+.inkwork .page { fill: color-mix(in oklab, var(--text) 3%, var(--surface)); }
+.inkwork .cup { fill: color-mix(in oklab, var(--text) 4%, var(--surface)); }
+.inkwork .ribbon, .inkwork .nib { fill: var(--flower); }
+@media (max-width: 640px) {
+  :root[data-style="beacon"] .hero { padding-bottom: 84px; }
+  :root[data-style="beacon"] .inkwork { width: 46%; right: 8px; bottom: 6px; }
+}
+
 /* ---------- shared by the non-Rose themes ---------- */
 :root:not([data-style="rose"]) .sprig { display: none; }
 :root:not([data-style="rose"], [data-style="dawn"]) .card:hover { transform: none; }
@@ -1177,14 +1192,13 @@ body.has-highlights .hero .lede { display: none; }
 /* Wider screens: the tab bar sits in the middle, its buttons beside it */
 @media (min-width: 721px) { .toolbar:has(> .tabs) { justify-content: center; } }
 
-/* Phones: the tab bar runs full width along the bottom, in reach of a thumb,
-   with a small label under each icon. The page's own buttons (add, settings)
+/* Phones: the tab bar runs full width along the bottom, in reach of a thumb. The page's own buttons (add, settings)
    stay at the top right. */
 @media (max-width: 720px) {
   .toolbar:has(> .tabs) { position: static; margin: 0; }
   /* the add button floats above the tab bar, at the right */
   .toolbar > .add-btn {
-    position: fixed; z-index: 41; right: 16px; bottom: calc(84px + env(safe-area-inset-bottom));
+    position: fixed; z-index: 41; right: 16px; bottom: calc(82px + env(safe-area-inset-bottom));
     width: 54px; height: 54px; box-shadow: 0 10px 24px -8px rgb(var(--shadow-color) / .5);
   }
   .toolbar > .add-btn svg { width: 24px; height: 24px; }
@@ -1194,14 +1208,14 @@ body.has-highlights .hero .lede { display: none; }
     background: color-mix(in oklab, var(--surface) 78%, transparent);
     box-shadow: inset 0 1px 0 rgb(255 255 255 / .5), 0 10px 30px -10px rgb(var(--shadow-color) / .45);
   }
-  .toolbar > .tabs a { grid-auto-flow: row; gap: 1px; min-height: 50px; border-radius: 17px; font-size: .66rem; font-weight: 700; letter-spacing: .01em; }
-  .toolbar > .tabs a svg { width: 21px; height: 21px; }
-  .toolbar > .tabs .tab-label { position: static; width: auto; height: auto; overflow: hidden; clip: auto; max-width: 100%; text-overflow: ellipsis; }
-  body:has(.toolbar > .tabs) .page { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+  /* icons only: each tab is a big, evenly spaced target (the name is read out, and shown on hover) */
+  .toolbar > .tabs a { min-height: 48px; border-radius: 17px; }
+  .toolbar > .tabs a svg { width: 23px; height: 23px; }
+  body:has(.toolbar > .tabs) .page { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
   .toolbar:has(> .tabs) + * { margin-top: 18px; }
   body:has(.toolbar > .add-btn) .page { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
   .topbar-actions > .is-moved svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
-  body:has(.toolbar > .tabs) .toast, body:has(.toolbar > .tabs) .toast[popover] { bottom: calc(96px + env(safe-area-inset-bottom)); }
+  body:has(.toolbar > .tabs) .toast, body:has(.toolbar > .tabs) .toast[popover] { bottom: calc(90px + env(safe-area-inset-bottom)); }
 }
 
 /* Phones: fewer round buttons in the top bar. Light/dark is in Appearance
