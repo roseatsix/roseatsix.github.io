@@ -33,3 +33,16 @@ test('Indonesian phrases that would otherwise mislead', () => {
   assert.equal(guessCategory('Hand cream'), 'care');
   assert.equal(guessCategory('Gunting kuku'), 'care', 'nail clippers, not scissors');
 });
+
+test('the same thing in the same spot is found, wherever else it is', async () => {
+  const { findSame } = await import('../tools/inventory/quick.js');
+  const items = [
+    { id: 'a', name: 'Pulpen', room: 'bedroom', spotId: 't1', status: 'owned' },
+    { id: 'b', name: 'Pulpen', room: 'bedroom', spotId: 't2', status: 'owned' },
+    { id: 'c', name: 'Lamp', room: 'bedroom', spotId: 't1', status: 'gone' },
+  ];
+  assert.equal(findSame(items, '  pulpen ', 'bedroom', 't1').id, 'a');
+  assert.equal(findSame(items, 'Pulpen', 'bedroom', 't2').id, 'b');
+  assert.equal(findSame(items, 'Pulpen', 'living', 't1'), null, 'another room is another place');
+  assert.equal(findSame(items, 'Lamp', 'bedroom', 't1'), null, 'things you let go are not merged into');
+});

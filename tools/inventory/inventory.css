@@ -153,7 +153,6 @@
 .i-q-in { flex: 1; min-width: 0; height: 42px; border: 0; outline: none; background: none; color: var(--text); font: inherit; font-size: 1.05rem; }
 .i-q-go { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--button-bg); color: var(--button-text); cursor: pointer; }
 .i-q-go svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.i-q-tip { margin: 8px 4px 0; font-size: .8rem; color: var(--text-muted); }
 
 .i-q-added { margin-top: 18px; }
 .i-q-head { display: flex; justify-content: space-between; margin: 0 0 4px; font-family: var(--font-body); font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); }
@@ -161,6 +160,7 @@
 .i-q-list li { display: flex; align-items: center; gap: 10px; min-height: 44px; border-top: 1px solid color-mix(in oklab, var(--border) 60%, transparent); animation: i-in .2s ease-out; }
 .i-q-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .i-q-qty { margin-left: 6px; font-size: .82rem; font-weight: 700; color: var(--text-muted); }
+.i-q-more { margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: var(--leaf-soft); color: var(--leaf-deep); font-size: .72rem; font-weight: 800; }
 /* the category reads as quiet text; tap it to change */
 .i-q-catwrap { position: relative; flex: none; max-width: 46%; }
 .i-q-cat {

@@ -21,7 +21,8 @@ sign-in and end-to-end encrypted, item-level sync across devices.
   The + button opens "Catalogue a spot": pick a room and spot once, then type a thing and
   press Enter (or paste a list). Quantities ("pens x5", "3 gunting") and categories are
   worked out in `quick.js` (learnt from your own items first, then common English and
-  Indonesian words); details can be added later.
+  Indonesian words); details can be added later. Typing something already catalogued in
+  that room and spot adds to its quantity instead of making a duplicate.
 - `tools/subscriptions/`: subscriptions (price changes, shared plans, renewals)
 - `tools/split/`: bill splitter (many receipts, by-item splits, settle up, share picture)
 - `tools/documents/`: document toolkit (merge, pages, compress, convert, text & OCR), all in the browser

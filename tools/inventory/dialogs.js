@@ -6,7 +6,7 @@ import { navRows, openNameEditor, PLUS, plural } from '../../assets/js/ui/name-l
 import { eraseStore } from '../../assets/js/core/backup.js';
 import * as M from './model.js';
 import { ICONS } from './views.js';
-import { parseLine, guessCategory } from './quick.js';
+import { parseLine, guessCategory, findSame } from './quick.js';
 
 let store = null;
 export function useStore(s) { store = s; }
@@ -616,7 +616,9 @@ export function openSpotSession(start = {}) {
   let room = start.room || (cfg.rooms[last.room] ? last.room : (rooms[0] && rooms[0].id) || '');
   let spotId = start.spotId !== undefined ? start.spotId : (room === last.room ? last.spotId || '' : '');
   const chosen = !!start.room || !!last.room;   // ask where only the first time
-  const added = [];   // this session: { key, name, qty, category }
+  // this session's rows: { key, name, qty, category, created, startQty }
+  // created: a new item; otherwise more of one that was already there (startQty is what it had)
+  const added = [];
   const X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>';
   const GO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13"/><path d="m13 7 5 5-5 5"/></svg>';
   const CARET = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>';
@@ -636,10 +638,9 @@ export function openSpotSession(start = {}) {
           <div class="i-q-newspot" hidden><input class="input" data-q="newspot" placeholder="New spot, e.g. Table 1" maxlength="40" aria-label="New spot name"><button class="btn btn-ghost btn-sm" type="button" data-q="addspot">Add</button></div>
         </div>
         <form class="i-q-form" autocomplete="off">
-          <input class="i-q-in" placeholder="Type a thing, press Enter" aria-label="Thing to add" enterkeyhint="send" autocapitalize="sentences">
+          <input class="i-q-in" placeholder="Type a thing, e.g. pens x5" aria-label="Thing to add (paste a list to add many)" enterkeyhint="send" autocapitalize="sentences">
           <button class="i-q-go" type="submit" aria-label="Add">${GO}</button>
         </form>
-        <p class="i-q-tip">Try “pens x5” or “3 gunting”. Paste a list to add many at once.</p>
         <section class="i-q-added" hidden>
           <h3 class="i-q-head"><span>Added</span><span data-count></span></h3>
           <ul class="i-q-list"></ul>
@@ -656,7 +657,7 @@ export function openSpotSession(start = {}) {
         $('[data-count]').textContent = added.length || '';
         list.innerHTML = added.map(a => `
           <li data-key="${a.key}">
-            <span class="i-q-name">${esc(a.name)}${a.qty > 1 ? `<span class="i-q-qty">×${a.qty}</span>` : ''}</span>
+            <span class="i-q-name">${esc(a.name)}${a.qty > 1 ? `<span class="i-q-qty">×${a.qty}</span>` : ''}${!a.created ? `<span class="i-q-more">+${a.qty - a.startQty}</span>` : ''}</span>
             <span class="i-q-catwrap ${a.category ? '' : 'is-none'}">${catSelect(a.key, a.category)}</span>
             <button class="i-q-undo" type="button" data-undo="${a.key}" aria-label="Remove ${esc(a.name)}">${X}</button>
           </li>`).join('');
@@ -670,11 +671,24 @@ export function openSpotSession(start = {}) {
         const spot = spotName();
         const known = M.allItems().map(i => ({ name: i.name, category: i.category })).concat(added);
         for (const { name, qty } of lines) {
+          // already here (from before, or earlier in this session)? then there's just more of it
+          const same = findSame(M.allItems(), name, room, spotId);
+          const row = same ? added.find(x => x.key === 'item:' + same.id) : null;
+          if (same) {
+            const key = 'item:' + same.id;
+            const cur = M.clone(M.get(key));
+            const before = Number(cur.qty) || 1;
+            cur.qty = before + qty;
+            await save(key, cur);
+            if (row) { row.qty = cur.qty; added.splice(added.indexOf(row), 1); added.unshift(row); }
+            else added.unshift({ key, name: cur.name, qty: cur.qty, category: cur.category || '', created: false, startQty: before });
+            continue;
+          }
           const key = 'item:' + M.newId();
           const category = guessCategory(name, known, cats.map(c => c.id));
           await save(key, { name, qty, category, room, spotId: spotId || null, spot, status: 'owned', acquired: null, replace: null, lastReplaced: null,
             price: null, notes: '', link: '', condition: 'good', lastUsed: null, sentimental: false, createdAt: Date.now() });
-          const a = { key, name, qty, category };
+          const a = { key, name, qty, category, created: true, startQty: 0 };
           added.unshift(a); known.push(a);
         }
         remember();
@@ -722,7 +736,12 @@ export function openSpotSession(start = {}) {
         const undo = e.target.closest('[data-undo]');
         if (undo) {
           const i = added.findIndex(x => x.key === undo.dataset.undo);
-          if (i >= 0) { await remove(added[i].key); added.splice(i, 1); draw(); input.focus(); }
+          if (i >= 0) {
+            const a = added[i];
+            if (a.created) await remove(a.key);
+            else { const cur = M.clone(M.get(a.key)); if (cur) { cur.qty = a.startQty; await save(a.key, cur); } }   // only take back what was added now
+            added.splice(i, 1); draw(); input.focus();
+          }
           return;
         }
         if (q === 'where') { togglePick($('.i-q-pick').hidden); return; }

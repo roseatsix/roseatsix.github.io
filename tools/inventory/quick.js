@@ -85,3 +85,13 @@ export function guessCategory(name, items = [], active = null) {
   }
   return best;
 }
+
+/* ---------- the same thing again ---------- */
+
+const norm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
+
+/** Is `name` already catalogued in this room and spot? (Owned things only; capitals and spaces don't matter.) */
+export function findSame(items, name, room, spotId) {
+  const n = norm(name);
+  return items.find(i => (i.status || 'owned') === 'owned' && i.room === room && (i.spotId || '') === (spotId || '') && norm(i.name) === n) || null;
+}
