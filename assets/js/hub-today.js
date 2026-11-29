@@ -12,6 +12,9 @@ import * as J from '../../tools/journal/model.js';
 import * as IM from '../../tools/inventory/model.js';
 import * as SM from '../../tools/subscriptions/model.js';
 import { holidaysOn, onHolidaysUpdate } from '../../tools/journal/holidays.js';
+import { lastBackupAt } from './core/backup.js';
+import { startAutoLog } from '../../tools/subscriptions/autolog.js';
+import { fromText, newId, newItem } from '../../tools/inbox/items.js';
 
 const ICON = {
   check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
@@ -21,6 +24,7 @@ const ICON = {
   home: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 4l8.5 6.5"/><path d="M5.5 9v10.5h13V9"/><rect x="9.5" y="13" width="5" height="6.5" rx="1"/></svg>',
   renew: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11V9.5a3 3 0 0 1 3-3h12"/><path d="m16 3.5 3 3-3 3"/><path d="M20 13v1.5a3 3 0 0 1-3 3H5"/><path d="m8 20.5-3-3 3-3"/></svg>',
   budget: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6" width="17" height="12.5" rx="2.5"/><path d="M3.5 10h17"/><path d="M15 14.5h2.5"/></svg>',
+  backup: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M5 19.5h14"/></svg>',
 };
 
 const TYPES = {
@@ -31,7 +35,11 @@ const TYPES = {
   home: 'Home',
   renew: 'Renewal',
   budget: 'Budget',
+  backup: 'Backup',
 };
+
+// Remind about a backup when the last one (on any device) is this old.
+const BACKUP_DAYS = 30;
 
 export function mountToday() {
   const list = document.getElementById('highlights');
@@ -39,6 +47,7 @@ export function mountToday() {
   const journal = openStore('journal');
   const inventory = openStore('inventory');
   const subscriptions = openStore('subscriptions');
+  const settings = openStore('settings');
   let jReady = false;
   let expanded = false;
 
@@ -56,10 +65,18 @@ export function mountToday() {
   journal.subscribe(l => { J.setItems(l); jReady = true; render(); });
   inventory.subscribe(l => { IM.setItems(l); render(); });
   subscriptions.subscribe(l => { SM.setItems(l); render(); });
+  settings.subscribe(render);
+  startAutoLog();
   onHolidaysUpdate(render);
   S.onChange(st => { if (st.status !== 'unlocked') { jReady = false; expanded = false; render(); } });
 
-  list.addEventListener('click', e => { if (e.target.closest('[data-more]')) { expanded = true; render(); } });
+  list.addEventListener('click', e => {
+    if (e.target.closest('[data-more]')) { expanded = true; render(); }
+    if (e.target.closest('a[href="#backup"]')) {
+      e.preventDefault();
+      import('./ui/backup.js').then(m => m.openBackupDialog());
+    }
+  });
   list.addEventListener('change', async e => {
     const cb = e.target.closest('[data-task]');
     if (!cb) return;
@@ -70,6 +87,8 @@ export function mountToday() {
     cb.closest('.hl').classList.toggle('is-done', cb.checked);
     try { await journal.put('task:' + cb.dataset.task, t); } catch (err) { toast("Couldn't save. " + err.message); }
   });
+
+  mountQuickAdd();
 
   // keep "today" current across midnight
   let day = J.today();
@@ -120,6 +139,13 @@ function collect() {
     }
   }
 
+  /* a backup, when the last one is old (or there's never been one, once there's data) */
+  const last = lastBackupAt({ anyDevice: true });
+  const age = last ? Math.floor((Date.now() - Date.parse(last)) / 864e5) : null;
+  if (age == null ? J.state.items.size >= 5 : age >= BACKUP_DAYS) {
+    rows.push({ type: 'backup', rank: 4, date: t, title: 'Time for a backup', meta: age == null ? 'Never backed up' : `Last one ${age} days ago`, href: '#backup' });
+  }
+
   return rows.sort((a, b) => a.rank - b.rank || a.date.localeCompare(b.date));
 }
 
@@ -137,4 +163,28 @@ function rowHtml(r) {
       <span class="hl-meta">${esc(r.meta)}</span>
       ${tick}
     </li>`;
+}
+
+/* Quick capture: a note or link straight into the inbox, without leaving the hub. */
+function mountQuickAdd() {
+  const form = document.getElementById('quick-add');
+  if (!form) return;
+  const inbox = openStore('inbox');
+  S.onChange(st => { form.hidden = st.status !== 'unlocked'; });
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const item = fromText(form.text.value);
+    if (!item) return;
+    const btn = form.querySelector('[type=submit]');
+    btn.disabled = true;
+    try {
+      await inbox.put('in:' + newId(), newItem(item, 'hub'));
+      form.reset();
+      toast('Added to the inbox');
+    } catch (err) {
+      toast("Couldn't save. " + (err.message || ''));
+    } finally {
+      btn.disabled = false;
+    }
+  });
 }

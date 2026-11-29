@@ -168,9 +168,15 @@ export function mountSearch() {
     if (e.key === '/' && !box.hidden && !e.target.closest('input, textarea, select, [contenteditable]')) { e.preventDefault(); input.focus(); }
   });
 
+  // "Search everything for …" from the command palette arrives as /?q=…
+  // (kept until the data is unlocked, then searched once).
+  let asked = new URLSearchParams(location.search).get('q');
+  if (asked) history.replaceState(null, '', location.pathname + location.hash);
+
   S.onChange(st => {
     box.hidden = st.status !== 'unlocked';
-    if (box.hidden) { input.value = ''; out.innerHTML = ''; out.hidden = true; }
-    else if (input.value) show();
+    if (box.hidden) { input.value = ''; out.innerHTML = ''; out.hidden = true; return; }
+    if (asked) { input.value = asked; asked = null; openStores(); }
+    if (input.value) show();
   });
 }

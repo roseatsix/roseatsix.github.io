@@ -19,6 +19,7 @@ import * as S from '../../assets/js/core/session.js';
 import { openStore } from '../../assets/js/core/store.js';
 import { openDialog, esc, toast, busy, copyText } from '../../assets/js/ui/dom.js';
 import * as J from '../journal/model.js';
+import { fromText, newId, newItem } from './items.js';
 
 const main = document.getElementById('inbox');
 const store = openStore('inbox');
@@ -45,23 +46,8 @@ const ICON = {
 };
 
 const save = (key, data) => store.put(key, data).catch(err => { toast("Couldn't save. " + (err.message || '')); throw err; });
-const newId = () => crypto.randomUUID().replace(/-/g, '').slice(0, 12);
 
 /* ---------- making items ---------- */
-
-const URL_RE = /\bhttps?:\/\/[^\s<>"']+/i;
-
-/** Text (maybe with a link in it) → an item. */
-function fromText(text, url = '') {
-  text = (text || '').trim();
-  url = (url || '').trim();
-  if (!url) { const m = text.match(URL_RE); if (m) url = m[0].replace(/[).,;!?]+$/, ''); }
-  if (url) {
-    const rest = text.replace(url, '').trim();
-    return { kind: 'link', url, text: rest };
-  }
-  return text ? { kind: 'text', text } : null;
-}
 
 /** Shrinks a photo to a JPEG small enough to sync (under ~600 KB). */
 async function shrinkPhoto(file) {
@@ -95,7 +81,7 @@ const originals = new Map();
 
 async function addItem(item, source) {
   const id = newId();
-  await save('in:' + id, { ...item, source, createdAt: Date.now(), sorted: null, movedTo: null });
+  await save('in:' + id, newItem(item, source));
   return id;
 }
 

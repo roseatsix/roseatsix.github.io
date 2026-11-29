@@ -126,9 +126,18 @@ export async function eraseStore(tool, onProgress = () => {}) {
   return keys.length;
 }
 
-export function lastBackupAt() {
-  try { return localStorage.getItem('ras-last-backup') || ''; } catch (e) { return ''; }
+/* When the last backup was made: on this device (kept locally) or on any
+   device (synced, encrypted, as settings › backup). ISO string or ''. */
+export function lastBackupAt({ anyDevice = false } = {}) {
+  let here = '';
+  try { here = localStorage.getItem('ras-last-backup') || ''; } catch (e) { /* ignore */ }
+  if (!anyDevice) return here;
+  const synced = (openStore('settings').get('backup') || {}).data;
+  const there = (synced && synced.at) || '';
+  return there > here ? there : here;
 }
 export function markBackedUp() {
-  try { localStorage.setItem('ras-last-backup', new Date().toISOString()); } catch (e) { /* ignore */ }
+  const at = new Date().toISOString();
+  try { localStorage.setItem('ras-last-backup', at); } catch (e) { /* ignore */ }
+  openStore('settings').put('backup', { at }).catch(() => {});
 }

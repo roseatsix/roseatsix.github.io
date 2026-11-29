@@ -10,10 +10,11 @@ sign-in and end-to-end encrypted, item-level sync across devices.
 - `index.html`: the hub (main page)
 - `assets/css/style.css`: shared styles; colours are mixed from a few palette values
 - `assets/js/theme-boot.js`: palettes, light/dark mode, custom colours
-- `assets/js/hub.js`: the tool list; add a tool by adding an entry to `TOOLS`
+- `assets/js/hub.js`: the hub; `assets/js/tools-list.js` is the tool list (add a tool to `TOOLS`)
 - `assets/js/config.js`: Firebase connection settings
 - `assets/js/core/`: encryption, sign-in/vault session, item-level sync store
-- `assets/js/ui/`: shared header, account menu, dialogs, appearance panel
+- `assets/js/ui/`: shared header, account menu, dialogs, appearance panel, command palette (`palette.js`, Ctrl+K)
+- `assets/js/core/ics.js`: calendar files (subscription renewals, dated tasks)
 - `firestore.rules`: database rules (owner-only, append-only history)
 - `tools/journal/`: tasks, interstitial log, week/month/year calendars with holidays and events, budget, activity, habits
 - `tools/inventory/`: home inventory (items, rooms, replacements, declutter suggestions, wishlist)
@@ -25,14 +26,41 @@ sign-in and end-to-end encrypted, item-level sync across devices.
 - `tools/inbox/`: Inbox (paste, photo, Android share target; sort into task, log or wishlist)
 - `tools/learn/`: Learn (case studies of how this site works, through its real code)
 - `tools/<name>/`: each further tool gets its own folder
+- `scripts/build.mjs`: writes the offline file list into `sw.js` and the security policy into every page
+- `tests/`: `npm test` (no dependencies; Node 22). Runs on every push and before each deploy
 
 ## Offline
 
 `sw.js` (service worker) keeps a copy of the site so it opens without a
 connection: pages load from the network first and fall back to the saved
-copy. When adding a new tool, add its files to `SHELL` in `sw.js` and bump
-`VERSION`, and add its store name to `KNOWN_STORES` in
+copy. The OCR engine and language files (~16 MB) sit in a cache of their
+own that survives updates; they're saved in the background (only the engine
+build this browser uses), so scanning works offline from the start.
+
+After adding or removing files, run `node scripts/build.mjs` (the tests fail
+until you do). It rewrites the file lists in `sw.js` and each page's
+Content-Security-Policy. The deploy runs it with `--release`, which stamps
+`VERSION` with a hash of the files, so caches change exactly when files do.
+When adding a new tool, also add its store name to `KNOWN_STORES` in
 `assets/js/core/backup.js`.
+
+## Security policy
+
+Every page has a `Content-Security-Policy` `<meta>` tag listing where code may
+load from and connect to (this site, Google sign-in and Firestore, reCAPTCHA,
+the two holiday sources). Inline scripts and `onclick=""` attributes don't run,
+so use `addEventListener`. A tool that needs a new server: add it in
+`policy()` in `scripts/build.mjs` and run the script. Learn's practice runner
+marks its frame's scripts with a nonce (the frame is sandboxed).
+
+## Tests
+
+`npm test` runs `tests/*.test.js` with Node's built-in runner: receipt
+samples (`tests/receipts/*.txt` and `expected.json`; add a scan's text there
+when you fix a misread), sync merging, encryption, the Generate engine,
+calendar files, subscription payments to log, that `sw.js` and page
+policies are current, that local imports resolve, and that Learn's case
+studies still match the code they show.
 
 ## Styles
 
@@ -65,7 +93,8 @@ import the real functions. Progress syncs (encrypted) when unlocked.
 
 ## Inbox and sharing
 
-`tools/inbox/` collects links, notes and photos (photos are shrunk to a JPEG
+`tools/inbox/` collects links, notes and photos (also from the hub's quick
+capture box and the command palette) (photos are shrunk to a JPEG
 under ~600 KB so they fit in one synced item). On Android, the installed app
 appears in the Share menu: `share_target` in `assets/manifest.webmanifest`
 posts to `/tools/inbox/share`, which `sw.js` catches and parks in the
@@ -124,3 +153,18 @@ colours; app icons are the rose in each theme's colours). The theme rules are at
 `assets/css/style.css`. Display type uses `--display-weight` / `--display-var`
 so every heading follows the theme. App icons are generated from SVG into
 `assets/icons/{slate,beacon}-*.png`; phones take the icon at install time.
+
+## Subscriptions in the journal and your calendar
+
+Subscription settings → Journal: "Log payments in my journal's spending"
+logs each payment on its due day as a "Bills" entry, so the budget counts it
+(`tools/subscriptions/autolog.js`; it marks `sub.logged[date]`, like the
+journal's own "Log payment" button, so nothing is logged twice). Settings in
+Subscriptions and the Journal can also download a calendar file (`.ics`) of
+the next year's renewals or your dated tasks.
+
+## Backup reminder
+
+The hub's highlights suggest a backup when the last one, on any device, is
+30 days old (or there's never been one). The time of the last backup syncs as
+`settings › backup`.

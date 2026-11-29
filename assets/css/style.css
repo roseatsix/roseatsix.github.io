@@ -944,6 +944,7 @@ body.has-highlights .hero .lede { display: none; }
 .hl-home { --hc: var(--sun); }
 .hl-renew { --hc: color-mix(in oklab, var(--flower) 35%, #7A6BA8); }
 .hl-budget { --hc: var(--danger); }
+.hl-backup { --hc: color-mix(in oklab, var(--text-muted) 75%, var(--leaf)); }
 /* the type's colour lives in a solid tile at the start of the row */
 .hl-icon { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--hc); color: var(--surface); }
 .hl-icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
@@ -974,6 +975,11 @@ body.has-highlights .hero .lede { display: none; }
 }
 
 /* ---------- Hub: search everything ---------- */
+/* quick capture into the inbox, under the highlights */
+.quick-add { display: flex; align-items: center; gap: 8px; max-width: 600px; margin: 14px 0 0; position: relative; z-index: 1; }
+.quick-add-box { flex: 1; min-width: 0; padding: 4px 14px; box-shadow: none; }
+.quick-add-box .inline-input { font-size: 1rem; }
+
 .hub-search { margin: -8px 0 28px; }
 @media (min-width: 640px) { .hub-search { margin: -14px 0 36px; } }
 .hub-searchbox .sr-clear { display: none; flex: none; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text-muted); cursor: pointer; }

@@ -15,12 +15,14 @@ import { onHolidaysUpdate } from './holidays.js';
 import { applyFieldClick, collectFields } from './fields.js';
 import * as IM from '../inventory/model.js';
 import * as SM from '../subscriptions/model.js';
+import { startAutoLog } from '../subscriptions/autolog.js';
 
 const main = document.getElementById('journal');
 const tabs = document.querySelector('.tabs');
 const store = openStore('journal');
 const inventory = openStore('inventory');
 const subscriptions = openStore('subscriptions');
+startAutoLog();
 D.useStore(store);
 
 const ui = {

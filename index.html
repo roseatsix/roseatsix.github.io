@@ -74,6 +74,13 @@
           <h1 id="greeting">Good day</h1>
           <p class="lede">A small garden of everyday tools, all in one place.</p>
           <ul class="highlights" id="highlights" aria-label="Today's highlights" hidden></ul>
+          <form class="quick-add" id="quick-add" hidden>
+            <label class="searchbox quick-add-box">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.5 6.5 5.5h11l2.5 8"/><path d="M4 13.5v4.5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4.5h-5a3 3 0 0 1-6 0z"/></svg>
+              <input class="inline-input" name="text" placeholder="Jot a note or paste a link for later" aria-label="Add to the inbox" autocomplete="off" enterkeyhint="send" maxlength="4000">
+            </label>
+            <button class="btn btn-ghost btn-sm" type="submit">Add</button>
+          </form>
         </div>
 
         <!-- Decorative sprig -->

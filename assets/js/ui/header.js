@@ -30,6 +30,7 @@ const SYNC_TEXT = {
 
 export function mountHeader({ autoUnlock = false } = {}) {
   mountThemeControls();
+  mountPaletteKey();
 
   const slot = document.getElementById('account-slot');
   let justSignedIn = false;
@@ -199,6 +200,27 @@ function avatarButton(u, sync) {
   const dot = sync ? `<span class="sync-dot" data-state="${sync}"></span>` : '';
   return `<button class="icon-btn has-avatar" type="button" data-act="menu" aria-haspopup="menu" aria-expanded="false"
             aria-label="Account: ${esc(u.name || u.email)}" title="${esc(sync ? SYNC_TEXT[sync] : 'No access to data')}">${face}${dot}</button>`;
+}
+
+/* ----- command palette: Ctrl+K / ⌘K, or the search button ----- */
+
+function mountPaletteKey() {
+  const open = () => import('./palette.js').then(m => m.openPalette()).catch(e => console.error(e));
+  const actions = document.querySelector('.topbar-actions');
+  if (actions && !actions.querySelector('[data-act=palette]')) {
+    const b = document.createElement('button');
+    b.className = 'icon-btn';
+    b.type = 'button';
+    b.dataset.act = 'palette';
+    b.setAttribute('aria-label', 'Go to or do something (Ctrl+K)');
+    b.title = navigator.platform && /Mac|iP/.test(navigator.platform) ? 'Go to… (⌘K)' : 'Go to… (Ctrl+K)';
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>';
+    b.addEventListener('click', open);
+    actions.insertBefore(b, actions.firstChild);
+  }
+  addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') { e.preventDefault(); open(); }
+  });
 }
 
 /* ----- keep palette + custom colours in sync across devices ----- */
