@@ -3,22 +3,47 @@
 .i-title { margin-bottom: -4px; }
 .i-explain { margin: 0; font-size: .9rem; color: var(--text-muted); text-align: center; max-width: 60ch; justify-self: center; }
 
-/* toolbar */
-.i-toolbar { display: grid; gap: 10px; }
-.i-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.i-filter { min-height: 40px; padding: 8px 12px; font-size: .9rem; background: var(--surface); }
-@media (max-width: 560px) { .i-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } .i-filters select:last-child { grid-column: 1 / -1; } }
+/* summary: one quiet line instead of four big numbers */
+.i-summary { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; font-size: .82rem; color: var(--text-muted); }
+.i-summary strong { font-family: var(--font-display); font-variation-settings: var(--display-var); font-weight: var(--display-weight); font-size: 1.05rem; color: var(--text); margin-right: 3px; }
+.i-summary a { color: inherit; text-decoration: none; border-bottom: 1px dashed color-mix(in oklab, var(--text-muted) 50%, transparent); }
+.i-summary a:hover { color: var(--text); }
+
+/* toolbar: search, then the filters in one row */
+.i-toolbar { display: grid; gap: 8px; }
+.i-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.i-filters.has-spot { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.i-filter { min-height: 36px; padding: 6px 28px 6px 10px; font-size: .84rem; background-color: var(--surface); text-overflow: ellipsis; }
+@media (max-width: 560px) { .i-filters.has-spot { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* groups: fold away, open/close all */
+.i-found { margin: 0; font-size: .85rem; color: var(--text-muted); }
+.i-fold-all { display: flex; justify-content: flex-end; gap: 4px; margin: -4px 0 -8px; }
+.i-fold-all .btn { font-size: .82rem; padding: 4px 8px; }
+.i-group > summary { list-style: none; cursor: pointer; margin-bottom: 0; user-select: none; }
+.i-group > summary::-webkit-details-marker { display: none; }
+.i-group > summary h2 { flex: 1; min-width: 0; font-size: 1.08rem; }
+.i-gname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.i-group > summary h2::before { flex: none; }
+.i-group[open] > summary { margin-bottom: 6px; }
+.i-caret { width: 18px; height: 18px; flex: none; display: grid; place-items: center; transition: transform .18s; }
+.i-caret::before { content: ""; width: 7px; height: 7px; border-right: 2px solid var(--text-muted); border-bottom: 2px solid var(--text-muted); transform: translateY(-2px) rotate(45deg); }
+.i-group[open] .i-caret { transform: rotate(180deg); }
+.i-group:not([open]) { padding-top: 12px; padding-bottom: 12px; }
+@media (max-width: 899px) { .i-groups > * { margin-bottom: 8px; } }
+.i-more { width: 100%; margin-top: 4px; font-size: .86rem; }
 
 /* rows */
 .i-list { list-style: none; margin: 0; padding: 0; }
 .i-list > li + li { border-top: 1px solid color-mix(in oklab, var(--border) 70%, transparent); }
 .i-row {
-  display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 4px;
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 7px 4px;
   border: 0; border-radius: 10px; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer;
 }
 .i-row:hover { background: color-mix(in oklab, var(--bg) 60%, transparent); }
 .i-row-main { flex: 1; min-width: 0; display: grid; gap: 2px; }
-.i-name { font-weight: 700; overflow-wrap: anywhere; }
+.i-name { font-weight: 650; overflow-wrap: anywhere; }
+.i-where { flex: none; max-width: 45%; font-size: .82rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .i-qty { margin-left: 4px; padding: 0 6px; border-radius: 999px; background: var(--bg); color: var(--text-muted); font-size: .78rem; font-weight: 800; }
 .i-meta { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: .82rem; color: var(--text-muted); }
 .i-meta span { display: inline-flex; align-items: center; gap: 4px; }

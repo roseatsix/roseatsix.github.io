@@ -90,6 +90,16 @@ button.j-pill { cursor: pointer; }
   cursor: pointer;
 }
 .j-cat[aria-checked="true"] { background: var(--cc); border-color: var(--cc); color: var(--surface); }
+/* Phones: the categories are one row you can swipe along, fading at the edge */
+@media (max-width: 560px) {
+  .j-cats {
+    flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -12px 10px; padding: 0 12px;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 12px, #000 calc(100% - 28px), transparent);
+            mask-image: linear-gradient(90deg, transparent, #000 12px, #000 calc(100% - 28px), transparent);
+  }
+  .j-cats::-webkit-scrollbar { display: none; }
+  .j-cat { flex: none; }
+}
 
 .j-composer-row { display: flex; gap: 8px; align-items: flex-start; margin-top: 8px; }
 .j-composer-text {

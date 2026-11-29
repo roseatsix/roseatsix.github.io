@@ -143,8 +143,10 @@ photo cuts 2×3, 3×4 or 4×6 cm at 300 dpi.
 
 ## Themes
 
-Appearance has three themes: Rose (the original), Slate (Plus Jakarta Sans,
-crisp, one bright accent) and Paper (id `beacon`; warm paper, Newsreader titles,
+Appearance has four themes: Rose (the original), Dawn (the "six": a sun rising
+over hills on the hub, Bricolage Grotesque titles, Figtree text, sun marks;
+palettes Sunrise, Tide, Dusk and Pine), Slate (Plus Jakarta Sans, crisp, one
+bright accent) and Paper (id `beacon`; warm paper, Newsreader titles,
 Atkinson Hyperlegible Next text, one quiet accent). `assets/js/theme-boot.js` holds `STYLES` (fonts, app icon,
 manifest, favicon) and the palettes (each belongs to one style); it sets
 `data-style` on `<html>`, loads the theme's fonts, swaps the icon links and the
@@ -152,7 +154,7 @@ small `#blossom` mark (the rose brand mark stays and takes the palette's
 colours; app icons are the rose in each theme's colours). The theme rules are at the end of
 `assets/css/style.css`. Display type uses `--display-weight` / `--display-var`
 so every heading follows the theme. App icons are generated from SVG into
-`assets/icons/{slate,beacon}-*.png`; phones take the icon at install time.
+`assets/icons/{dawn,slate,beacon}-*.png`; phones take the icon at install time.
 
 ## Subscriptions in the journal and your calendar
 
@@ -168,3 +170,11 @@ the next year's renewals or your dated tasks.
 The hub's highlights suggest a backup when the last one, on any device, is
 30 days old (or there's never been one). The time of the last backup syncs as
 `settings › backup`.
+
+## Phones
+
+Tool pages with tabs show them as a bar along the bottom of the screen
+(icons with small labels); the add button floats above it, and the tool's
+settings button moves into the top bar (`placeToolButtons()` in
+`assets/js/ui/header.js`). Light/dark lives in Appearance there. The hub's
+tools are small tiles, three to a row, grouped by area (`assets/js/tools-list.js`).

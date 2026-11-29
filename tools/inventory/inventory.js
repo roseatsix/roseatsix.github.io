@@ -68,6 +68,12 @@ main.addEventListener('click', e => {
     case 'let-go': return D.openLetGoDialog(id);
     case 'bought': return D.markBought(id).catch(fail);
     case 'restore': ui.showGone = true; return D.restoreItem(id).catch(fail);
+    case 'more': (ui.moreGroups ||= new Set()).add(id); return render();
+    case 'open-all':
+    case 'close-all':
+      ui.openGroups = new Set(b.dataset.act === 'open-all' ? [...main.querySelectorAll('[data-group]')].map(d => d.dataset.group) : []);
+      V.saveOpenGroups(ui.openGroups);
+      return render();
   }
 });
 
@@ -86,6 +92,12 @@ main.addEventListener('change', e => {
 
 main.addEventListener('toggle', e => {
   if (e.target.classList?.contains('i-gone')) ui.showGone = e.target.open;
+  const g = e.target.dataset?.group;
+  // remember open groups (not while a search or filter opens them all)
+  if (g && ui.openGroups && !(ui.q || ui.room || ui.cat)) {
+    if (e.target.open) ui.openGroups.add(g); else ui.openGroups.delete(g);
+    V.saveOpenGroups(ui.openGroups);
+  }
 }, true);
 
 document.querySelector('[data-act=add]')?.addEventListener('click', () => {

@@ -3,7 +3,7 @@
 import { mountHeader } from '../../assets/js/ui/header.js';
 import * as S from '../../assets/js/core/session.js';
 import { openStore } from '../../assets/js/core/store.js';
-import { openDialog, esc, toast, busy, copyText } from '../../assets/js/ui/dom.js';
+import { openDialog, esc, toast, busy, copyText, reveal } from '../../assets/js/ui/dom.js';
 import { openBackupDialog } from '../../assets/js/ui/backup.js';
 import * as M from './model.js';
 import * as J from '../journal/model.js';
@@ -187,7 +187,9 @@ function openTripDialog(id) {
         const nid = M.newId();
         await busy(form.querySelector('[type=submit]'), 'Creating…', () => save(tripKey(nid), { title, date: M.today(), people, receipts: {}, paid: {}, createdAt: Date.now() }));
         close();
-        location.hash = '#/t/' + nid;
+        // Stay on the list and point the new split out; open it when you're ready.
+        toast(`${title} created`);
+        setTimeout(() => reveal(`a[href="#/t/${nid}"]`, main), 150);
       });
     },
   });

@@ -591,6 +591,7 @@ dialog.dialog::backdrop {
 .theme-rose .theme-aa { font-weight: 500; font-variation-settings: "SOFT" 100; }
 .theme-slate .theme-aa { font-weight: 750; letter-spacing: -.03em; }
 .theme-beacon .theme-aa { font-weight: 700; }
+.theme-dawn .theme-aa { font-weight: 750; }
 .theme-dots { display: flex; gap: 3px; }
 .theme-dots i { width: 9px; height: 9px; border-radius: 50%; }
 .theme-name { padding: 0 10px; font-weight: 800; font-size: .9rem; }
@@ -756,11 +757,29 @@ dialog.dialog::backdrop {
 }
 @media (max-width: 480px) { .grid { grid-template-columns: 1fr; gap: 10px; } }
 
-/* Wide screens: the groups sit side by side, each a column of cards */
+/* Wide screens: the groups flow into columns (like a masonry wall), so
+   any number of groups and tools fits without gaps */
 @media (min-width: 900px) {
-  #tool-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 20px; align-items: start; }
+  #tool-groups { columns: 3 280px; column-gap: 20px; }
+  #tool-groups .group { break-inside: avoid; margin: 0 0 30px; }
   #tool-groups .grid { grid-template-columns: 1fr; }
-  #tool-groups .group + .group { margin-top: 0; }
+}
+
+/* Phones: each group is a row of small tiles, like a home screen;
+   the descriptions wait for the tool itself */
+@media (max-width: 560px) {
+  .group + .group { margin-top: 22px; }
+  .group-head { margin-bottom: 10px; }
+  .group-title { font-size: 1.1rem; }
+  #tool-groups .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  #tool-groups .card { flex-direction: column; align-items: center; gap: 8px; padding: 14px 6px 12px; text-align: center; }
+  #tool-groups .card-icon { width: 42px; height: 42px; }
+  #tool-groups .card-top { justify-content: center; margin: 0; }
+  #tool-groups .card-title { font-size: .84rem; font-weight: 700; line-height: 1.25; }
+  #tool-groups .card-desc { display: none; }
+  /* a badge becomes a small number on the tile's corner */
+  #tool-groups .card-badge { position: absolute; top: 6px; right: 6px; min-width: 20px; padding: 1px 6px; font-size: 0; text-align: center; }
+  #tool-groups .card-badge::after { content: attr(data-n); font-size: .7rem; letter-spacing: 0; }
 }
 
 .tone-flower { --accent: var(--flower); --accent-deep: var(--flower-deep); --accent-soft: var(--flower-soft); }
@@ -1080,9 +1099,58 @@ body.has-highlights .hero .lede { display: none; }
 :root[data-style="beacon"] .hl-icon { background: color-mix(in oklab, var(--hc) 9%, var(--surface)); color: color-mix(in oklab, var(--hc) 60%, var(--text)); }
 :root[data-style="beacon"] .hl-type { font-weight: 700; color: color-mix(in oklab, var(--hc) 45%, var(--text-muted)); }
 
+/* ---------- Dawn: sunrise over hills, bold friendly type ---------- */
+:root[data-style="dawn"] {
+  --font-display: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --display-weight: 700;
+  --display-var: normal;
+  --radius-lg: 24px;
+  --radius: 18px;
+  --radius-sm: 12px;
+  --btn-radius: 999px;
+  --glow-amount: 34%;
+}
+:root[data-style="dawn"][data-theme="dark"] { --glow-amount: 20%; }
+@media (prefers-color-scheme: dark) { :root[data-style="dawn"]:not([data-theme="light"]) { --glow-amount: 20%; } }
+:root[data-style="dawn"] :is(h1, h2, h3, .brand-name) { letter-spacing: -.02em; }
+:root[data-style="dawn"] .hero h1 { letter-spacing: -.035em; font-size: clamp(2.2rem, 7vw, 3.4rem); }
+:root[data-style="dawn"] .eyebrow { color: var(--sun-deep); }
+/* a warm sunrise glow along the top of the page, not just the corner */
+:root[data-style="dawn"] body::before {
+  background:
+    radial-gradient(ellipse 90% 45% at 70% 0%, var(--glow-3), transparent 70%),
+    radial-gradient(ellipse 60% 50% at 100% 0%, var(--glow-1), transparent 70%),
+    radial-gradient(ellipse 70% 50% at 0% 100%, var(--glow-2), transparent 70%);
+}
+:root[data-style="dawn"] .card-icon { border-radius: 14px; }
+:root[data-style="dawn"] .theme-aa { letter-spacing: -.04em; }
+
+/* the hub's illustration: the sun rising behind three hills */
+.horizon { display: none; }
+:root[data-style="dawn"] .horizon {
+  display: block; position: absolute; right: 0; bottom: 0; width: 340px; height: auto; pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 38%);
+          mask-image: linear-gradient(90deg, transparent, #000 38%);
+}
+.horizon .sun { fill: var(--sun); }
+.horizon .sun-halo { fill: color-mix(in oklab, var(--sun) 22%, var(--surface)); }
+.horizon .rays { fill: none; stroke: var(--sun); stroke-width: 3; stroke-linecap: round; opacity: .75; }
+.horizon .hill.far { fill: color-mix(in oklab, var(--leaf) 30%, var(--surface)); }
+.horizon .hill.mid { fill: color-mix(in oklab, var(--leaf) 62%, var(--surface)); }
+.horizon .hill.near { fill: color-mix(in oklab, var(--leaf) 80%, var(--text)); }
+.horizon .bird { fill: none; stroke: color-mix(in oklab, var(--text) 55%, var(--surface)); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* rows of highlights: the hills sit lower and quieter behind them */
+@media (min-width: 900px) { :root[data-style="dawn"] .horizon { width: 380px; } }
+/* phones: a smaller landscape in the card's bottom corner, under the rows */
+@media (max-width: 640px) {
+  :root[data-style="dawn"] .hero { padding-bottom: 58px; }
+  :root[data-style="dawn"] .horizon { width: 56%; }
+}
+
 /* ---------- shared by the non-Rose themes ---------- */
 :root:not([data-style="rose"]) .sprig { display: none; }
-:root:not([data-style="rose"]) .card:hover { transform: none; }
+:root:not([data-style="rose"], [data-style="dawn"]) .card:hover { transform: none; }
 
 /* ==========================================================
    Tab bars: frosted glass, and they stay put under the top bar
@@ -1101,10 +1169,45 @@ body.has-highlights .hero .lede { display: none; }
 /* a little below the top bar (64px phone, 72px wider), with a small gap */
 .toolbar:has(> .tabs) { position: sticky; top: 72px; z-index: 25; }
 @media (min-width: 640px) { .toolbar:has(> .tabs) { top: 82px; } }
-.toolbar:has(> .tabs) > .icon-btn {
+.toolbar:has(> .tabs) > .icon-btn:not(.add-btn) {
   background: color-mix(in oklab, var(--surface) 60%, transparent);
   -webkit-backdrop-filter: blur(16px) saturate(1.4);
   backdrop-filter: blur(16px) saturate(1.4);
+}
+/* Wider screens: the tab bar sits in the middle, its buttons beside it */
+@media (min-width: 721px) { .toolbar:has(> .tabs) { justify-content: center; } }
+
+/* Phones: the tab bar runs full width along the bottom, in reach of a thumb,
+   with a small label under each icon. The page's own buttons (add, settings)
+   stay at the top right. */
+@media (max-width: 720px) {
+  .toolbar:has(> .tabs) { position: static; margin: 0; }
+  /* the add button floats above the tab bar, at the right */
+  .toolbar > .add-btn {
+    position: fixed; z-index: 41; right: 16px; bottom: calc(84px + env(safe-area-inset-bottom));
+    width: 54px; height: 54px; box-shadow: 0 10px 24px -8px rgb(var(--shadow-color) / .5);
+  }
+  .toolbar > .add-btn svg { width: 24px; height: 24px; }
+  .toolbar > .tabs {
+    position: fixed; z-index: 40; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom));
+    padding: 5px; border-radius: 22px; gap: 0;
+    background: color-mix(in oklab, var(--surface) 78%, transparent);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .5), 0 10px 30px -10px rgb(var(--shadow-color) / .45);
+  }
+  .toolbar > .tabs a { grid-auto-flow: row; gap: 1px; min-height: 50px; border-radius: 17px; font-size: .66rem; font-weight: 700; letter-spacing: .01em; }
+  .toolbar > .tabs a svg { width: 21px; height: 21px; }
+  .toolbar > .tabs .tab-label { position: static; width: auto; height: auto; overflow: hidden; clip: auto; max-width: 100%; text-overflow: ellipsis; }
+  body:has(.toolbar > .tabs) .page { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+  .toolbar:has(> .tabs) + * { margin-top: 18px; }
+  body:has(.toolbar > .add-btn) .page { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
+  .topbar-actions > .is-moved svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+  body:has(.toolbar > .tabs) .toast, body:has(.toolbar > .tabs) .toast[popover] { bottom: calc(96px + env(safe-area-inset-bottom)); }
+}
+
+/* Phones: fewer round buttons in the top bar. Light/dark is in Appearance
+   (and the command palette). */
+@media (max-width: 560px) {
+  #theme-toggle { display: none; }
 }
 
 /* An entry you jumped to from search or the hub glows for a moment */

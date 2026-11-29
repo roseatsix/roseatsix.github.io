@@ -45,7 +45,7 @@ export function renderGate(st) {
 
 /* ---------- shared row ---------- */
 
-export function itemRow(i, { showWhere = true, showDue = true } = {}) {
+export function itemRow(i, { showWhere = true, showDue = true, detail = '' } = {}) {
   const r = M.replaceInfo(i);
   const chips = [];
   if (showDue && r && r.state !== 'ok') chips.push(`<span class="i-chip is-${r.state}">${ICONS.repeat}${esc(M.dueText(r))}</span>`);
@@ -54,21 +54,38 @@ export function itemRow(i, { showWhere = true, showDue = true } = {}) {
   if (i.condition === 'broken') chips.push('<span class="i-chip is-broken">Broken</span>');
   else if (i.condition === 'worn') chips.push('<span class="i-chip">Worn</span>');
   if (i.sentimental) chips.push(`<span class="i-chip is-heart" title="Sentimental">${ICONS.heart}</span>`);
-  const w = where(i);
+  const w = showWhere ? where(i) : '';
+  // One line per thing: its name, and where it is (or what needs doing) on the right.
+  // A second line only for what the list is sorted by.
   return `
     <li>
       <button type="button" class="i-row" data-act="open-item" data-id="${i.id}">
         <span class="i-row-main">
           <span class="i-name">${esc(i.name || 'Untitled')} ${qtyText(i)}</span>
-          <span class="i-meta">
-            ${showWhere && w ? `<span>${ICONS.pin}${esc(w)}</span>` : ''}
-            ${M.isDate(i.acquired) ? `<span>${i.acquired >= M.today() ? 'new today' : `here ${esc(M.duration(i.acquired))}`}</span>` : ''}
-          </span>
+          ${detail ? `<span class="i-meta"><span>${esc(detail)}</span></span>` : ''}
         </span>
-        ${chips.length ? `<span class="i-chips">${chips.join('')}</span>` : ''}
+        ${chips.length ? `<span class="i-chips">${chips.join('')}</span>` : w ? `<span class="i-where">${esc(w)}</span>` : ''}
       </button>
     </li>`;
 }
+
+/** The extra line a row shows for the chosen sort. */
+function sortDetail(i, how) {
+  if (how === 'newest' || how === 'oldest') return M.isDate(i.acquired) ? (i.acquired >= M.today() ? 'New today' : `Here ${M.duration(i.acquired)}`) : '';
+  if (how === 'price') return Number(i.price) ? M.money((Number(i.price) || 0) * (Number(i.qty) || 1)) : '';
+  if (how === 'used') return M.isDate(i.lastUsed) ? `Last used ${M.fmt.short(i.lastUsed)}` : 'Never marked as used';
+  return '';
+}
+
+/* Which category groups are open on this device (a convenience, so it isn't synced). */
+const OPEN_KEY = 'ras-inventory-open';
+export function readOpenGroups() {
+  try { const v = JSON.parse(localStorage.getItem(OPEN_KEY) || 'null'); return Array.isArray(v) ? new Set(v) : null; } catch (e) { return null; }
+}
+export function saveOpenGroups(set) {
+  try { localStorage.setItem(OPEN_KEY, JSON.stringify([...set])); } catch (e) { /* ignore */ }
+}
+const PREVIEW = 8;   // rows shown in an open group before "Show all"
 
 /** Spot choices for the filter: predefined spots plus any typed ones in use. */
 function spotOptions(roomId, items) {
@@ -110,12 +127,14 @@ export function renderItems(ui) {
   const cfg = M.config();
   const all = M.owned();
   const spotKey = i => i.spotId || (i.spot ? 'text:' + i.spot : '');
+  const filtering = !!(ui.q || ui.room || ui.cat);
   let list = all.filter(i => matches(i, ui.q) && (!ui.room || i.room === ui.room) && (!ui.cat || i.category === ui.cat)
     && (!ui.room || !ui.spot || spotKey(i) === ui.spot));
   list = sortItems(list, ui.sort);
   const value = all.reduce((n, i) => n + (Number(i.price) || 0) * (Number(i.qty) || 1), 0);
   const due = M.attention(M.today(), 30).length;
   const toReview = all.filter(i => M.verdict(i, all).kind !== 'keep').length;
+  const count = all.reduce((n, i) => n + (Number(i.qty) || 1), 0);
 
   const groups = new Map();
   for (const i of list) {
@@ -124,14 +143,18 @@ export function renderItems(ui) {
     groups.get(c.id).items.push(i);
   }
   const ordered = [...groups.values()].sort((a, b) => (a.c.order ?? 99) - (b.c.order ?? 99));
+  // With a long list, groups start closed (just their names and counts) until you open them.
+  if (!ui.openGroups) ui.openGroups = readOpenGroups() || new Set(all.length <= 24 ? ordered.map(g => g.c.id) : []);
+  const isOpen = id => filtering || ui.openGroups.has(id);
+  const needs = items => items.filter(i => { const r = M.replaceInfo(i), x = M.expiryInfo(i); return (r && r.state !== 'ok') || (x && x.state !== 'ok') || i.condition === 'broken'; }).length;
 
   return `
     <section class="view i-items">
-      <div class="stats">
-        <div class="stat"><span>${all.reduce((n, i) => n + (Number(i.qty) || 1), 0)}</span>things</div>
-        <a class="stat is-link" href="#/due"><span>${due}</span>due soon</a>
-        <a class="stat is-link" href="#/declutter"><span>${toReview}</span>to review</a>
-        <div class="stat"><span class="full">${esc(M.money(value))}</span><span class="compact">${esc(M.money(value, { notation: 'compact', maximumFractionDigits: 1 }))}</span>estimated value</div>
+      <div class="i-summary">
+        <span><strong>${count}</strong> things</span>
+        <a href="#/due"><strong>${due}</strong> due soon</a>
+        <a href="#/declutter"><strong>${toReview}</strong> to review</a>
+        <span title="${esc(M.money(value))}"><strong>${esc(M.money(value, { notation: 'compact', maximumFractionDigits: 1 }))}</strong> value</span>
       </div>
 
       <div class="i-toolbar">
@@ -139,10 +162,10 @@ export function renderItems(ui) {
           ${ICONS.search}
           <input type="search" class="inline-input" data-field="q" data-focus="q" value="${esc(ui.q)}" placeholder="Search name, place, notes…" aria-label="Search items" autocomplete="off">
         </label>
-        <div class="i-filters">
-          ${filterSelect('room', 'All rooms', M.activeList(cfg.rooms), ui.room)}
-          ${ui.room ? filterSelect('spot', 'All spots', spotOptions(ui.room, all), ui.spot) : ''}
-          ${filterSelect('cat', 'All categories', M.activeList(cfg.categories), ui.cat)}
+        <div class="i-filters${ui.room ? ' has-spot' : ''}">
+          ${filterSelect('room', 'Room', M.activeList(cfg.rooms), ui.room)}
+          ${ui.room ? filterSelect('spot', 'Spot', spotOptions(ui.room, all), ui.spot) : ''}
+          ${filterSelect('cat', 'Category', M.activeList(cfg.categories), ui.cat)}
           <select class="input i-filter" data-filter="sort" aria-label="Sort">
             ${Object.entries(SORTS).map(([k, v]) => `<option value="${k}" ${k === ui.sort ? 'selected' : ''}>${v}</option>`).join('')}
           </select>
@@ -156,11 +179,28 @@ export function renderItems(ui) {
           <button class="btn btn-primary" type="button" data-act="new-item">${ICONS.plus}Add your first item</button>
         </div>`
       : !list.length ? '<p class="empty">Nothing matches. Try another search or filter.</p>'
-      : `<div class="i-groups">${ordered.map(g => `
-        <section class="panel i-group">
-          <div class="panel-head"><h2>${esc(g.c.name)}</h2><span class="count">${g.items.length}</span></div>
-          <ul class="i-list">${g.items.map(i => itemRow(i)).join('')}</ul>
-        </section>`).join('')}</div>`}
+      : `${filtering ? `<p class="i-found">${list.length} ${list.length === 1 ? 'match' : 'matches'}</p>` : `
+        <div class="i-fold-all">
+          <button type="button" class="btn btn-text" data-act="open-all">Open all</button>
+          <button type="button" class="btn btn-text" data-act="close-all">Close all</button>
+        </div>`}
+        <div class="i-groups">${ordered.map(g => {
+          const open = isOpen(g.c.id);
+          const all = filtering || ui.moreGroups?.has(g.c.id);
+          const shown = all ? g.items : g.items.slice(0, PREVIEW);
+          const n = needs(g.items);
+          return `
+          <details class="panel i-group" data-group="${esc(g.c.id)}" ${open ? 'open' : ''}>
+            <summary class="panel-head">
+              <h2><span class="i-gname">${esc(g.c.name)}</span></h2>
+              ${n ? `<span class="i-chip is-soon" title="Need attention">${n}</span>` : ''}
+              <span class="count">${g.items.length}</span>
+              <span class="i-caret" aria-hidden="true"></span>
+            </summary>
+            <ul class="i-list">${shown.map(i => itemRow(i, { detail: sortDetail(i, ui.sort) })).join('')}</ul>
+            ${shown.length < g.items.length ? `<button type="button" class="btn btn-text i-more" data-act="more" data-id="${esc(g.c.id)}">Show all ${g.items.length}</button>` : ''}
+          </details>`;
+        }).join('')}</div>`}
     </section>`;
 }
 

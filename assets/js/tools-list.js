@@ -5,20 +5,23 @@
    - href is relative to the site root, e.g. "tools/journal/".
    ========================================================== */
 
+/* Groups are areas of life, so a new tool has an obvious home. On wide
+   screens they flow into columns; on phones each is a row of small tiles. */
 export const GROUPS = [
-  { id: 'everyday',  title: 'Everyday',  tone: 'flower' },
-  { id: 'money',     title: 'Money',     tone: 'sun' },
-  { id: 'documents', title: 'Documents', tone: 'leaf' },
+  { id: 'everyday',  title: 'Day to day', tone: 'flower' },
+  { id: 'money',     title: 'Money',      tone: 'sun' },
+  { id: 'documents', title: 'Documents',  tone: 'leaf' },
+  { id: 'learning',  title: 'Learning',   tone: 'flower' },
 ];
 
 export const TOOLS = [
   { group: 'everyday', name: 'Journal', desc: 'Tasks, interstitial log, calendars, budget and habits.',
     href: 'tools/journal/', icon: 'journal', status: 'ready' },
-  { group: 'everyday', name: 'Home inventory', desc: 'What you own, where it lives.',
-    href: 'tools/inventory/', icon: 'home', status: 'ready' },
   { group: 'everyday', name: 'Inbox', desc: 'Drop links, notes and photos in quickly; sort them later.',
     href: 'tools/inbox/', icon: 'inbox', status: 'ready' },
-  { group: 'everyday', name: 'Learn to code', desc: 'Case studies of how this site works, through its own code.',
+  { group: 'everyday', name: 'Home inventory', desc: 'What you own, where it lives.',
+    href: 'tools/inventory/', icon: 'home', status: 'ready' },
+  { group: 'learning', name: 'Learn to code', desc: 'Case studies of how this site works, through its own code.',
     href: 'tools/learn/', icon: 'learn', status: 'ready' },
 
   { group: 'money', name: 'Bill splitter', desc: 'Split many receipts with friends, then settle up once.',

@@ -101,6 +101,7 @@ async function showInboxBadge() {
         card.querySelector('.card-top').appendChild(badge);
       }
       badge.textContent = `${n} to sort`;
+      badge.dataset.n = n;
     });
   } catch (e) { console.warn('Inbox badge unavailable', e); }
 }
@@ -122,6 +123,7 @@ async function showInventoryBadge() {
         card.querySelector('.card-top').appendChild(badge);
       }
       badge.textContent = `${due} need attention`;
+      badge.dataset.n = due;
     });
   } catch (e) { console.warn('Inventory badge unavailable', e); }
 }
