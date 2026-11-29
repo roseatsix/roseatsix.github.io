@@ -6,7 +6,7 @@ import { navRows, openNameEditor, PLUS, plural } from '../../assets/js/ui/name-l
 import { eraseStore } from '../../assets/js/core/backup.js';
 import * as M from './model.js';
 import { ICONS } from './views.js';
-import { parseLine, guessCategory, findSame } from './quick.js';
+import { parseLine, guessCategory, findSame, mergeInto } from './quick.js';
 
 let store = null;
 export function useStore(s) { store = s; }
@@ -291,6 +291,16 @@ export function openItemDialog(id, defaults = {}) {
           } else {
             next.replace = null;
           }
+        }
+        // already catalogued in this room and spot? then there's more of it (see mergeInto)
+        const same = !existing && !wish ? findSame(M.allItems(), next.name, next.room, next.spotId) : null;
+        if (same) {
+          const sameKey = 'item:' + same.id;
+          const merged = mergeInto(M.get(sameKey), next);
+          await busy(form.querySelector('[type=submit]'), 'Saving…', () => save(sameKey, merged));
+          toast(`Added ${next.qty} more to ${merged.name} (now ${merged.qty})`);
+          close(true);
+          return;
         }
         await busy(form.querySelector('[type=submit]'), 'Saving…', () => save(key, next));
         if (!existing) toast(wish ? 'Added to your wishlist' : `Added ${name}`);

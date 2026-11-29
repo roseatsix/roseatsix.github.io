@@ -46,3 +46,18 @@ test('the same thing in the same spot is found, wherever else it is', async () =
   assert.equal(findSame(items, 'Pulpen', 'living', 't1'), null, 'another room is another place');
   assert.equal(findSame(items, 'Lamp', 'bedroom', 't1'), null, 'things you let go are not merged into');
 });
+
+test('merging keeps what was there and fills in the gaps', async () => {
+  const { mergeInto } = await import('../tools/inventory/quick.js');
+  const old = { name: 'Pulpen', qty: 5, category: 'stationery', room: 'bedroom', spotId: 't1', price: null, notes: 'Blue ones', acquired: null, condition: 'good' };
+  const add = { name: 'pulpen', qty: 2, category: 'other', room: 'bedroom', spotId: 't1', price: 3000, notes: 'Pilot G2', acquired: '2026-11-01', condition: 'worn' };
+  const m = mergeInto(old, add);
+  assert.equal(m.qty, 7);
+  assert.equal(m.name, 'Pulpen', 'keeps the name as first written');
+  assert.equal(m.category, 'stationery', 'never overwritten');
+  assert.equal(m.price, 3000, 'filled in, it was empty');
+  assert.equal(m.acquired, '2026-11-01');
+  assert.equal(m.condition, 'good');
+  assert.equal(m.notes, 'Blue ones\nPilot G2');
+  assert.equal(mergeInto(m, { qty: 1, notes: 'Pilot G2' }).notes, 'Blue ones\nPilot G2', 'the same note is not added twice');
+});

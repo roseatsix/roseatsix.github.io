@@ -95,3 +95,23 @@ export function findSame(items, name, room, spotId) {
   const n = norm(name);
   return items.find(i => (i.status || 'owned') === 'owned' && i.room === room && (i.spotId || '') === (spotId || '') && norm(i.name) === n) || null;
 }
+
+/**
+ * Adding something that's already there: the quantities add up, and details
+ * from the new entry fill only what the existing one doesn't have yet
+ * (nothing you entered before is overwritten; new notes go below old ones).
+ */
+export function mergeInto(existing, incoming) {
+  const out = { ...existing };
+  out.qty = (Number(existing.qty) || 1) + (Number(incoming.qty) || 1);
+  const empty = v => v == null || v === '' || (typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length);
+  const SKIP = new Set(['qty', 'name', 'room', 'spot', 'spotId', 'status', 'createdAt', 'notes', 'condition', 'sentimental']);
+  for (const [k, v] of Object.entries(incoming)) {
+    if (SKIP.has(k) || empty(v)) continue;
+    if (empty(existing[k])) out[k] = v;
+  }
+  const a = String(existing.notes || '').trim(), b = String(incoming.notes || '').trim();
+  if (b && !a.includes(b)) out.notes = a ? `${a}\n${b}` : b;
+  if (incoming.sentimental) out.sentimental = true;
+  return out;
+}
