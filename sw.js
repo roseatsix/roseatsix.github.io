@@ -69,6 +69,8 @@ const SHELL = /* BUILD:SHELL */ [
   '/tools/documents/lib.js',
   '/tools/documents/more.js',
   '/tools/generate/app.js',
+  '/tools/generate/docx-text.js',
+  '/tools/generate/editor.js',
   '/tools/generate/engine.js',
   '/tools/generate/generate.css',
   '/tools/generate/',

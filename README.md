@@ -82,6 +82,18 @@ in the tool's "How to write placeholders" guide and in `tools/generate/engine.js
 The template file, field settings and every generated entry (all values, keyed by
 timestamp) are stored encrypted in the `docgen` store.
 
+**Editing a .docx without Word** (`tools/generate/docx-text.js`, `editor.js`):
+"Edit a Word file" on the Templates page, "Edit text" on a template, and
+"Edit text" on a document you just generated. It changes only the words:
+each piece of text is written back into its own run, so fonts, sizes,
+colours, styles, tables, images, headers, footers and spacing stay byte for
+byte as they were (Pages rewrites all of that when it exports to Word).
+Find & replace works across runs; on a template you can insert a
+`{{field}}` where the cursor is, and new fields appear in the form. Text can
+be typed into empty lines (it takes the paragraph's formatting). Adding or
+removing paragraphs, and changing formatting, still needs Word (or Google
+Docs, which edits .docx in place).
+
 ## Learn
 
 Case studies in `tools/learn/cases.js`: each follows one feature (Log it,

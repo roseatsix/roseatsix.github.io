@@ -17,10 +17,11 @@ import { openDialog, esc, toast, busy } from '../../assets/js/ui/dom.js';
 import { openBackupDialog } from '../../assets/js/ui/backup.js';
 import * as L from '../documents/lib.js';
 import * as E from './engine.js';
+import * as X from './editor.js';
 
 const main = document.getElementById('gen');
 const store = openStore('docgen');
-const ui = { loaded: false, tpl: null, view: 'form', drafts: {}, filter: '' };
+const ui = { loaded: false, tpl: null, view: 'form', drafts: {}, filter: '', editFile: null, editor: null };
 let items = new Map();
 
 const KINDS = { text: 'Text', longtext: 'Long text', number: 'Number', date: 'Date', month: 'Month', year: 'Year', choice: 'Choice', formula: 'Formula' };
@@ -192,7 +193,7 @@ async function buildDocx(t, values, computed) {
   for (const path of Object.keys(zip.files)) {
     if (!E.isTextPart(path)) continue;
     const xml = await zip.file(path).async('string');
-    zip.file(path, E.fillPart(xml, resolve));
+    zip.file(path, E.fillPart(xml, resolve), { createFolders: false });
   }
   return zip.generateAsync({ type: 'blob', mimeType: DOCX, compression: 'DEFLATE', compressionOptions: { level: 6 } });
 }
@@ -247,6 +248,11 @@ function listView() {
         <input type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" data-upload hidden>
         <span class="dropzone-icon">${ICON.plus}</span>
         <span class="dropzone-text"><strong>Add a template</strong><small>Choose a .docx file</small></span>
+      </label>
+      <label class="dropzone g-upload g-editfile">
+        <input type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" data-edit-file hidden>
+        <span class="dropzone-icon">${ICON.edit}</span>
+        <span class="dropzone-text"><strong>Edit a Word file</strong><small>Change the words in any .docx without Word; its formatting stays as it is</small></span>
       </label>
       ${guideHtml()}
     </section>`;
@@ -361,6 +367,7 @@ function fieldsView(t) {
         <p class="hint">Leave the file name empty to use the template name and the date. Placeholders work there too.</p>
         <p class="meta g-fileinfo"><span>${esc(t.fileName || '')}</span><span>${L.fmtSize(t.size || 0)}</span><span>updated ${esc(fmtTs(t.updatedAt || t.createdAt))}</span></p>
         <div class="button-row">
+          <a class="btn btn-ghost btn-sm" href="#/t/${t.id}/edit">${ICON.edit}Edit text</a>
           <label class="btn btn-ghost btn-sm">Replace .docx…<input type="file" accept=".docx" data-replace hidden></label>
           <button class="btn btn-ghost btn-sm" type="button" data-act="download-tpl">Download template</button>
           <button class="btn btn-ghost btn-sm danger-text" type="button" data-act="delete-tpl">Delete template…</button>
@@ -398,12 +405,68 @@ function fieldsView(t) {
 }
 
 function render() {
-  if (!ui.loaded) { main.innerHTML = gate(S.getState()); return; }
+  if (!ui.loaded) { main.innerHTML = gate(S.getState()); ui.editor = null; return; }
+  if (ui.view === 'edit-file' || ui.view === 'edit-tpl') return renderEditor();
+  ui.editor = null;
   const t = ui.tpl ? getTpl(ui.tpl) : null;
   if (ui.tpl && !t) { location.hash = '#/'; return; }
   main.innerHTML = !t ? listView() : ui.view === 'fields' ? fieldsView(t) : formView(t);
   if (t && ui.view === 'form') refreshComputed(t);
 }
+
+/* ---------- editing a .docx's text (editor.js) ---------- */
+
+/* The editor stays on screen while data syncs in the background: it's only
+   drawn again when you open a different file. */
+function renderEditor() {
+  const key = ui.view === 'edit-tpl' ? 'tpl:' + ui.tpl : 'file:' + (ui.editFile && ui.editFile.id);
+  if (ui.editor && ui.editor.key === key && main.querySelector('.dx')) return;
+  let setup;
+  if (ui.view === 'edit-tpl') {
+    const t = getTpl(ui.tpl);
+    if (!t) { location.hash = '#/'; return; }
+    setup = {
+      title: 'Edit template text', sub: t.name, back: `#/t/${t.id}/fields`, bytes: () => templateBytes(t),
+      fields: fieldList(t).filter(f => f.kind !== 'formula' || f.inDoc).map(f => ({ key: f.key, label: f.label || f.key })),
+      onSave: async bytes => {
+        const file = new File([bytes], t.fileName || `${t.name}.docx`, { type: DOCX });
+        const { found } = await readTemplate(file);
+        const before = new Set(fieldList(t).filter(f => f.inDoc).map(f => f.key));
+        await saveTemplate(t.id, items.get(tplKey(t.id)), file, bytes, found);
+        const added = found.filter(p => !before.has(p.key)).length;
+        toast(`Template saved${added ? `, ${added} new field${added === 1 ? '' : 's'}` : ''}`);
+        location.hash = `#/t/${t.id}/fields`;
+      },
+    };
+  } else {
+    const f = ui.editFile;
+    if (!f) { location.hash = '#/'; return; }
+    setup = {
+      title: 'Edit text', sub: f.name, back: f.back || '#/', bytes: () => f.bytes, fields: null,
+      onSave: async bytes => {
+        f.bytes = bytes;
+        const card = L.resultCard(new Blob([bytes], { type: DOCX }), f.name, 'edited');
+        card.querySelector('a').click();
+        toast('Saved. The edited copy is downloading.');
+      },
+    };
+  }
+  ui.editor = { key, mounted: null };
+  main.innerHTML = X.editorView(setup);
+  const mine = ui.editor;
+  (async () => {
+    try {
+      const doc = await X.openDocx(setup.bytes());
+      if (ui.editor !== mine) return;
+      mine.mounted = X.mountEditor(main, doc, { fields: setup.fields, onSave: setup.onSave });
+    } catch (err) {
+      main.querySelector('[data-dx-body]').innerHTML = `<p class="empty">${esc(err.message || "Couldn't open this document.")}</p>`;
+    }
+  })();
+}
+
+const editorDirty = () => !!(ui.editor && ui.editor.mounted && ui.editor.mounted.isDirty());
+addEventListener('beforeunload', e => { if (editorDirty()) { e.preventDefault(); e.returnValue = ''; } });
 
 /* ---------- form behaviour ---------- */
 
@@ -484,7 +547,16 @@ async function generate(t, form) {
   const fileName = fileNameFor(t, values, computed, ts);
   await save(`entry:${t.id}:${ts}`, { tpl: t.id, ts, values, computed, fileName });
   out.innerHTML = '';
-  out.appendChild(L.resultCard(blob, fileName, 'saved to history'));
+  const card = L.resultCard(blob, fileName, 'saved to history');
+  // change a few words in this one document before sending it on (formatting kept)
+  const edit = document.createElement('button');
+  edit.type = 'button'; edit.className = 'btn btn-ghost'; edit.innerHTML = `${ICON.edit}Edit text`;
+  edit.addEventListener('click', async () => {
+    ui.editFile = { id: newId(), name: fileName, bytes: new Uint8Array(await blob.arrayBuffer()), back: `#/t/${t.id}` };
+    location.hash = '#/edit';
+  });
+  card.querySelector('.result-actions').prepend(edit);
+  out.appendChild(card);
   out.querySelector('a').click();
 }
 
@@ -617,11 +689,16 @@ async function updateTpl(id, mutate) {
 
 /* ---------- events ---------- */
 
+let lastHash = location.hash;
 function onRoute() {
+  // leaving the editor with changes that aren't saved: ask first
+  if (editorDirty() && !confirm('Leave without saving your changes to this document?')) { history.replaceState(null, '', lastHash); return; }
+  lastHash = location.hash;
   const [, kind, id, sub] = (location.hash || '').split('/');
   ui.tpl = kind === 't' && id ? id : null;
-  ui.view = sub === 'fields' ? 'fields' : 'form';
-  document.querySelector('.toolbar-title').textContent = ui.tpl ? '' : 'Templates';
+  ui.view = kind === 'edit' ? 'edit-file' : sub === 'fields' ? 'fields' : sub === 'edit' ? 'edit-tpl' : 'form';
+  document.querySelector('.toolbar-title').textContent = ui.tpl || ui.view === 'edit-file' ? '' : 'Templates';
+  document.querySelector('.toolbar').hidden = ui.view.startsWith('edit');
   render();
   window.scrollTo({ top: 0 });
 }
@@ -639,6 +716,13 @@ main.addEventListener('change', async e => {
       toast(found.length ? `Found ${found.length} field${found.length === 1 ? '' : 's'}` : 'No placeholders found yet. See the guide below.');
       location.hash = `#/t/${id}/fields`;
     } catch (err) { toast(err.message); }
+    return;
+  }
+  if (el.matches('[data-edit-file]') && el.files[0]) {
+    const file = el.files[0]; el.value = '';
+    if (!/\.docx$/i.test(file.name)) { toast('Choose a Word file (.docx).'); return; }
+    ui.editFile = { id: newId(), name: file.name, bytes: await L.readBytes(file), back: '#/' };
+    location.hash = '#/edit';
     return;
   }
   if (el.matches('[data-replace]') && el.files[0]) {

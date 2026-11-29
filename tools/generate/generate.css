@@ -90,3 +90,37 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-si
 .g-numin .input { min-height: 40px; padding: 6px 12px; }
 .g-edit-btns { margin-top: 12px; }
 .g-edit-btns svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- editing a .docx's text (editor.js) ---------- */
+.g-editfile .dropzone-icon { background: var(--leaf-soft); color: var(--leaf-deep); }
+.g-editfile .dropzone-icon svg { fill: none; }
+.dx-tools { display: grid; gap: 10px; }
+.dx-find, .dx-insert { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dx-find .input, .dx-insert .input { flex: 1 1 160px; min-width: 0; min-height: 40px; }
+.dx-find .check { flex: none; }
+.dx-tools .hint { margin: 0; }
+.btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+/* the document: a page with lines you can tap into */
+.dx-doc { padding: 22px 18px; font-family: "Calibri", "Carlito", "Segoe UI", system-ui, sans-serif; font-size: 1rem; line-height: 1.5; }
+@media (min-width: 720px) { .dx-doc { padding: 36px 48px; } }
+.dx-part + .dx-part { margin-top: 22px; padding-top: 16px; border-top: 1px dashed var(--border); }
+.dx-part-name { margin: 0 0 8px; font-family: var(--font-body); font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); }
+.dx-p {
+  min-height: 1.5em; margin: 0 -8px; padding: 2px 8px; border-radius: 6px; outline: none;
+  overflow-wrap: anywhere; white-space: pre-wrap; transition: background-color .12s;
+}
+.dx-p:hover { background: color-mix(in oklab, var(--text) 4%, transparent); }
+.dx-p:focus { background: var(--flower-soft); box-shadow: inset 2px 0 0 var(--flower); }
+.dx-p[data-empty]:empty:focus::before { content: "Type here"; color: var(--text-muted); }
+.dx-p.is-title { font-size: 1.7rem; font-weight: 700; line-height: 1.25; margin-bottom: 6px; }
+.dx-p.is-h1 { font-size: 1.35rem; font-weight: 700; margin-top: 10px; }
+.dx-p.is-h2 { font-size: 1.12rem; font-weight: 700; margin-top: 6px; }
+.dx-p.in-table { margin-left: 4px; padding-left: 12px; border-left: 2px solid var(--border); border-radius: 0 6px 6px 0; font-size: .95em; }
+.dx-p .b { font-weight: 700; }
+.dx-p .i { font-style: italic; }
+.dx-p .u { text-decoration: underline; }
+.dx-p .s { text-decoration: line-through; }
+.dx-p .u.s { text-decoration: underline line-through; }
+.dx-p .sup { vertical-align: super; font-size: .75em; }
+.dx-p .sub { vertical-align: sub; font-size: .75em; }
