@@ -28,10 +28,10 @@ const args = new Set(process.argv.slice(2));
 /* Files that are never part of the published site. */
 const NOT_SITE = [
   /^\./, /^scripts\//, /^tests\//, /^node_modules\//, /\.md$/i, /^firestore\.rules$/,
-  /^package(-lock)?\.json$/, /^sw\.js$/, /LICENSE[^/]*\.txt$/,
+  /^package(-lock)?\.json$/, /^sw\.js$/, /LICENSE[^/]*\.txt$/, /VERSION\.txt$/,
 ];
-/* OCR files: large, rarely change, cached separately (see sw.js). */
-const IS_VENDOR = /^assets\/vendor\/tesseract\//;
+/* OCR and barcode reader: large, rarely change, cached separately (see sw.js). */
+const IS_VENDOR = /^assets\/vendor\/(tesseract|zxing)\//;
 /* Not worth keeping offline: icon sizes only used at install time. */
 const NOT_OFFLINE = [/^assets\/icons\/(?!apple-touch-icon|icon-192)/];
 
@@ -84,6 +84,8 @@ export function policy(extraFrames = []) {
     'font-src': ["'self'", 'https://fonts.gstatic.com'],
     'img-src': ["'self'", 'data:', 'blob:', 'https://*.googleusercontent.com', 'https://www.gstatic.com'],
     'connect-src': ["'self'", 'https://*.googleapis.com', 'https://www.google.com/recaptcha/', 'https://raw.githubusercontent.com', 'https://date.nager.at',
+      // product names for scanned barcodes (only the barcode number is sent)
+      'https://world.openfoodfacts.org', 'https://world.openbeautyfacts.org', 'https://world.openproductsfacts.org',
       'http://127.0.0.1:9099', 'http://127.0.0.1:8080'],
     'worker-src': ["'self'", 'blob:'],
     'frame-src': ["'self'", 'https://*.firebaseapp.com', 'https://*.web.app', 'https://www.google.com/recaptcha/', 'https://recaptcha.google.com/recaptcha/', ...extraFrames],

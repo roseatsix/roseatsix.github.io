@@ -90,10 +90,13 @@ export function guessCategory(name, items = [], active = null) {
 
 const norm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
 
-/** Is `name` already catalogued in this room and spot? (Owned things only; capitals and spaces don't matter.) */
-export function findSame(items, name, room, spotId) {
+/** Is it already catalogued in this room and spot? Same barcode, or the same name
+    (capitals and spaces don't matter). Owned things only. */
+export function findSame(items, name, room, spotId, barcode = '') {
+  const here = i => (i.status || 'owned') === 'owned' && i.room === room && (i.spotId || '') === (spotId || '');
+  if (barcode) { const byCode = items.find(i => here(i) && i.barcode === barcode); if (byCode) return byCode; }
   const n = norm(name);
-  return items.find(i => (i.status || 'owned') === 'owned' && i.room === room && (i.spotId || '') === (spotId || '') && norm(i.name) === n) || null;
+  return items.find(i => here(i) && norm(i.name) === n) || null;
 }
 
 /**

@@ -27,7 +27,7 @@ sign-in and end-to-end encrypted, item-level sync across devices.
 - `tools/subscriptions/`: subscriptions (price changes, shared plans, renewals)
 - `tools/split/`: bill splitter (many receipts, by-item splits, settle up, share picture)
 - `tools/documents/`: document toolkit (merge, pages, compress, convert, text & OCR), all in the browser
-- `assets/vendor/`: pdf-lib, pdf.js, JSZip and Tesseract (OCR) with English and Indonesian data
+- `assets/vendor/`: pdf-lib, pdf.js, JSZip, Tesseract (OCR) with English and Indonesian data, and zxing-wasm (barcodes)
 - `tools/generate/`: Generate from DOCX (templates with `{{placeholders}}`, form, formulas, history)
 - `tools/inbox/`: Inbox (paste, photo, Android share target; sort into task, log or wishlist)
 - `tools/learn/`: Learn (case studies of how this site works, through its real code)
@@ -205,3 +205,15 @@ Tool pages with tabs show them as a bar along the bottom of the screen
 settings button moves into the top bar (`placeToolButtons()` in
 `assets/js/ui/header.js`). Light/dark lives in Appearance there. The hub's
 tools are small tiles, three to a row, grouped by area (`assets/js/tools-list.js`).
+
+## Barcodes
+
+The scan button in "Catalogue a spot" (`assets/js/scan/barcode.js`) reads
+product barcodes with the camera, or from a photo, or typed in. It uses the
+browser's own BarcodeDetector where there is one (Chrome on Android) and the
+vendored zxing reader elsewhere (iPhone); the camera picture never leaves the
+device. A barcode you've scanned before (it's kept on the item) fills in by
+itself. A new one is looked up on Open Food / Beauty / Products Facts
+(`assets/js/scan/product.js`; only the number is sent), and if nobody knows
+it, you name it once. The same barcode in the same spot adds to the quantity.
+The reader (about 1 MB) is cached with the OCR files, in the background.
