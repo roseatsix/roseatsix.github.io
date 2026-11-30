@@ -188,3 +188,25 @@
 .i-addhere svg, .i-addspot svg, .i-emptyspots svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .i-addspot { margin-left: auto; padding: 0 4px; font-size: .74rem; text-transform: none; letter-spacing: 0; display: inline-flex; align-items: center; gap: 3px; }
 .i-emptyspots { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; }
+
+/* selecting many (Items → Select) */
+.i-fold-all .spacer { flex: 1; }
+.i-row.is-picking { gap: 12px; }
+.i-pick { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 2px solid color-mix(in oklab, var(--text) 30%, var(--surface)); }
+.i-row[aria-pressed="true"] .i-pick { background: var(--text); border-color: var(--text); color: var(--surface); }
+.i-pick svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.i-row[aria-pressed="true"] { background: color-mix(in oklab, var(--text) 5%, transparent); }
+.i-pickall { padding: 2px 6px; font-size: .82rem; }
+.i-bulk {
+  position: fixed; z-index: 42; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom));
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; width: min(640px, calc(100vw - 20px)); padding: 8px 10px;
+  border-radius: 20px; border: 1px solid var(--border); background: color-mix(in oklab, var(--surface) 92%, transparent);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 12px 30px -10px rgb(var(--shadow-color) / .45);
+}
+.i-bulk-count { flex: 1 1 100%; text-align: center; font-size: .85rem; font-weight: 700; }
+@media (min-width: 560px) { .i-bulk-count { flex: 1 1 auto; text-align: left; padding-left: 6px; } }
+/* phones: above the tab bar, and the floating + makes way */
+@media (max-width: 720px) {
+  .i-bulk { bottom: calc(82px + env(safe-area-inset-bottom)); }
+  body:has(.i-bulk) .toolbar > .add-btn { display: none; }
+}

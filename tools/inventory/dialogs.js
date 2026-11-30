@@ -810,3 +810,114 @@ export function openSpotSession(start = {}) {
     },
   }).then(() => { if (added.length) toast(`${added.length} ${added.length === 1 ? 'thing' : 'things'} added`); });
 }
+
+/* ---------- many at once (Items → Select) ---------- */
+
+const plural2 = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+/** Move things to another room and spot. Something already there under the
+    same name gets the quantity instead (like adding it again). */
+export function openBulkMove(ids) {
+  const cfg = M.config();
+  const rooms = M.activeList(cfg.rooms);
+  const last = readLast();
+  let room = cfg.rooms[last.room] ? last.room : (rooms[0] && rooms[0].id) || '';
+  let spotId = room === last.room ? last.spotId || '' : '';
+  return openDialog({
+    label: 'Move',
+    render(el, close) {
+      const spotOpts = () => `<option value="">Anywhere in the room</option>${M.roomSpots(room).map(sp => `<option value="${sp.id}" ${sp.id === spotId ? 'selected' : ''}>${esc(sp.name)}</option>`).join('')}<option value="__new">New spot…</option>`;
+      el.innerHTML = `
+        <h2>Move ${plural2(ids.length, 'thing', 'things')}</h2>
+        <div class="i-q-pick">
+          <select class="input" data-m="room" aria-label="Room">${rooms.map(r => `<option value="${r.id}" ${r.id === room ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select>
+          <select class="input" data-m="spot" aria-label="Spot">${spotOpts()}</select>
+          <div class="i-q-newspot" hidden><input class="input" data-m="newspot" placeholder="New spot, e.g. Box 3" maxlength="40" aria-label="New spot name"></div>
+        </div>
+        <p class="hint">Anything already there with the same name is combined into one.</p>
+        <div class="dialog-actions"><button class="btn btn-ghost" type="button" data-m="cancel">Cancel</button><button class="btn btn-primary" type="button" data-m="go">Move here</button></div>`;
+      const $ = s => el.querySelector(s);
+      el.addEventListener('change', e => {
+        if (e.target.dataset.m === 'room') { room = e.target.value; spotId = ''; $('[data-m=spot]').innerHTML = spotOpts(); $('.i-q-newspot').hidden = true; }
+        if (e.target.dataset.m === 'spot') {
+          const isNew = e.target.value === '__new';
+          $('.i-q-newspot').hidden = !isNew;
+          if (isNew) $('[data-m=newspot]').focus(); else spotId = e.target.value;
+        }
+      });
+      $('[data-m=cancel]').addEventListener('click', () => close(false));
+      $('[data-m=go]').addEventListener('click', async e => {
+        if ($('[data-m=spot]').value === '__new') {
+          const name = $('[data-m=newspot]').value.trim();
+          if (!name) { $('[data-m=newspot]').focus(); return; }
+          const same = M.roomSpots(room).find(sp => sp.name.toLowerCase() === name.toLowerCase());
+          spotId = same ? same.id : await addSpot(room, name);
+        }
+        const spot = spotId ? (M.roomSpots(room).find(sp => sp.id === spotId) || {}).name || '' : '';
+        let merged = 0;
+        await busy(e.currentTarget, 'Moving…', async () => {
+          for (const id of ids) {
+            const key = 'item:' + id;
+            const cur = M.clone(M.get(key));
+            if (!cur) continue;
+            const others = M.allItems().filter(i => i.id !== id);
+            const same = findSame(others, cur.name, room, spotId, cur.barcode || '');
+            if (same) {
+              await save('item:' + same.id, mergeInto(M.get('item:' + same.id), cur));
+              await remove(key);
+              merged++;
+            } else {
+              cur.room = room; cur.spotId = spotId || null; cur.spot = spot;
+              await save(key, cur);
+            }
+          }
+        });
+        saveLast({ room, spotId });
+        toast(`Moved ${plural2(ids.length, 'thing', 'things')} to ${[M.room(room).name, spot].filter(Boolean).join(' › ')}${merged ? `, ${merged} combined` : ''}`);
+        close(true);
+      });
+    },
+  });
+}
+
+export function openBulkCategory(ids) {
+  const cats = M.activeList(M.config().categories);
+  return openDialog({
+    label: 'Change category',
+    render(el, close) {
+      el.innerHTML = `
+        <h2>Category for ${plural2(ids.length, 'thing', 'things')}</h2>
+        <ul class="nav-list i-cat-pick">${cats.map(c => `<li><button type="button" class="nav-item" data-c="${c.id}"><span class="nav-item-main"><span class="nav-item-name">${esc(c.name)}</span></span></button></li>`).join('')}</ul>
+        <div class="dialog-actions"><button class="btn btn-ghost" type="button" data-c-cancel>Cancel</button></div>`;
+      el.querySelector('[data-c-cancel]').addEventListener('click', () => close(false));
+      el.querySelector('.i-cat-pick').addEventListener('click', async e => {
+        const b = e.target.closest('[data-c]');
+        if (!b) return;
+        for (const id of ids) {
+          const cur = M.clone(M.get('item:' + id));
+          if (cur && cur.category !== b.dataset.c) { cur.category = b.dataset.c; await save('item:' + id, cur); }
+        }
+        toast(`${plural2(ids.length, 'thing', 'things')} now in ${M.category(b.dataset.c).name}`);
+        close(true);
+      });
+    },
+  });
+}
+
+export function openBulkDelete(ids) {
+  return openDialog({
+    label: 'Delete',
+    render(el, close) {
+      el.innerHTML = `
+        <h2>Delete ${plural2(ids.length, 'thing', 'things')}?</h2>
+        <p>They disappear from every device. If they've left the house and you'd like to remember them, use <strong>Declutter → Let go</strong> instead.</p>
+        <div class="dialog-actions"><button class="btn btn-ghost" type="button" data-d="cancel">Cancel</button><button class="btn btn-primary erase-btn" type="button" data-d="go">Delete</button></div>`;
+      el.querySelector('[data-d=cancel]').addEventListener('click', () => close(false));
+      el.querySelector('[data-d=go]').addEventListener('click', async e => {
+        await busy(e.currentTarget, 'Deleting…', async () => { for (const id of ids) await remove('item:' + id); });
+        toast(`Deleted ${plural2(ids.length, 'thing', 'things')}`);
+        close(true);
+      });
+    },
+  });
+}

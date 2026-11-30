@@ -24,6 +24,8 @@ sign-in and end-to-end encrypted, item-level sync across devices.
   Indonesian words); details can be added later. Typing something already catalogued in
   that room and spot (in the quick dialog or the full form) adds to its quantity instead of
   making a duplicate; details from the full form fill only what the item didn't have yet.
+  Items → Select picks many things to move (combining with same-named things there),
+  re-categorise or delete together.
 - `tools/subscriptions/`: subscriptions (price changes, shared plans, renewals)
 - `tools/split/`: bill splitter (many receipts, by-item splits, settle up, share picture)
 - `tools/documents/`: document toolkit (merge, pages, compress, convert, text & OCR), all in the browser

@@ -45,7 +45,7 @@ export function renderGate(st) {
 
 /* ---------- shared row ---------- */
 
-export function itemRow(i, { showWhere = true, showDue = true, detail = '' } = {}) {
+export function itemRow(i, { showWhere = true, showDue = true, detail = '', selected } = {}) {
   const r = M.replaceInfo(i);
   const chips = [];
   if (showDue && r && r.state !== 'ok') chips.push(`<span class="i-chip is-${r.state}">${ICONS.repeat}${esc(M.dueText(r))}</span>`);
@@ -59,7 +59,8 @@ export function itemRow(i, { showWhere = true, showDue = true, detail = '' } = {
   // A second line only for what the list is sorted by.
   return `
     <li>
-      <button type="button" class="i-row" data-act="open-item" data-id="${i.id}">
+      <button type="button" class="i-row${selected !== undefined ? ' is-picking' : ''}" data-act="${selected !== undefined ? 'pick' : 'open-item'}" data-id="${i.id}"${selected !== undefined ? ` aria-pressed="${selected}"` : ''}>
+        ${selected !== undefined ? `<span class="i-pick" aria-hidden="true">${selected ? '<svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"/></svg>' : ''}</span>` : ''}
         <span class="i-row-main">
           <span class="i-name">${esc(i.name || 'Untitled')} ${qtyText(i)}</span>
           ${detail ? `<span class="i-meta"><span>${esc(detail)}</span></span>` : ''}
@@ -181,12 +182,14 @@ export function renderItems(ui) {
       : !list.length ? '<p class="empty">Nothing matches. Try another search or filter.</p>'
       : `${filtering ? `<p class="i-found">${list.length} ${list.length === 1 ? 'match' : 'matches'}</p>` : `
         <div class="i-fold-all">
+          ${ui.select ? '' : `<button type="button" class="btn btn-text i-select-btn" data-act="select">Select</button>`}
+          <span class="spacer"></span>
           <button type="button" class="btn btn-text" data-act="open-all">Open all</button>
           <button type="button" class="btn btn-text" data-act="close-all">Close all</button>
         </div>`}
         <div class="i-groups">${ordered.map(g => {
-          const open = isOpen(g.c.id);
-          const all = filtering || ui.moreGroups?.has(g.c.id);
+          const open = isOpen(g.c.id) || !!ui.select;
+          const all = filtering || !!ui.select || ui.moreGroups?.has(g.c.id);
           const shown = all ? g.items : g.items.slice(0, PREVIEW);
           const n = needs(g.items);
           return `
@@ -195,12 +198,20 @@ export function renderItems(ui) {
               <h2><span class="i-gname">${esc(g.c.name)}</span></h2>
               ${n ? `<span class="i-chip is-soon" title="Need attention">${n}</span>` : ''}
               <span class="count">${g.items.length}</span>
-              <span class="i-caret" aria-hidden="true"></span>
+              ${ui.select ? `<button type="button" class="btn btn-text i-pickall" data-act="pick-group" data-ids="${g.items.map(i => i.id).join(',')}">${g.items.every(i => ui.select.has(i.id)) ? 'None' : 'All'}</button>` : '<span class="i-caret" aria-hidden="true"></span>'}
             </summary>
-            <ul class="i-list">${shown.map(i => itemRow(i, { detail: sortDetail(i, ui.sort) })).join('')}</ul>
+            <ul class="i-list">${shown.map(i => itemRow(i, { detail: sortDetail(i, ui.sort), selected: ui.select ? ui.select.has(i.id) : undefined })).join('')}</ul>
             ${shown.length < g.items.length ? `<button type="button" class="btn btn-text i-more" data-act="more" data-id="${esc(g.c.id)}">Show all ${g.items.length}</button>` : ''}
           </details>`;
         }).join('')}</div>`}
+      ${ui.select ? `
+        <div class="i-bulk" role="toolbar" aria-label="Selected things">
+          <span class="i-bulk-count">${ui.select.size ? `${ui.select.size} selected` : 'Tap things to select'}</span>
+          <button type="button" class="btn btn-ghost btn-sm" data-act="bulk-move" ${ui.select.size ? '' : 'disabled'}>Move</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-act="bulk-cat" ${ui.select.size ? '' : 'disabled'}>Category</button>
+          <button type="button" class="btn btn-ghost btn-sm danger-text" data-act="bulk-delete" ${ui.select.size ? '' : 'disabled'}>Delete</button>
+          <button type="button" class="btn btn-primary btn-sm" data-act="select-done">Done</button>
+        </div>` : ''}
     </section>`;
 }
 
