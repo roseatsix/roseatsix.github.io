@@ -1,0 +1,6 @@
+zxing_reader.wasm (assets/vendor/zxing/) is zxing-cpp compiled to WebAssembly
+by zxing-wasm (MIT, see LICENSE-zxing-wasm.txt).
+
+zxing-cpp: https://github.com/zxing-cpp/zxing-cpp
+Licensed under the Apache License, Version 2.0:
+https://www.apache.org/licenses/LICENSE-2.0

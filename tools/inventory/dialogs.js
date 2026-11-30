@@ -631,6 +631,8 @@ export function openSpotSession(start = {}) {
   const added = [];
   const X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>';
   const GO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13"/><path d="m13 7 5 5-5 5"/></svg>';
+  const SCAN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M8 8v8M11 8v8M14 8v8M17 8v8"/></svg>';
+  let pending = null;   // a scanned barcode waiting for its name: { code, category }
   const CARET = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>';
 
   return openDialog({
@@ -649,8 +651,10 @@ export function openSpotSession(start = {}) {
         </div>
         <form class="i-q-form" autocomplete="off">
           <input class="i-q-in" placeholder="Type a thing, e.g. pens x5" aria-label="Thing to add (paste a list to add many)" enterkeyhint="send" autocapitalize="sentences">
+          <button class="i-q-scan" type="button" data-q="scan" aria-label="Scan a barcode" title="Scan a barcode">${SCAN}</button>
           <button class="i-q-go" type="submit" aria-label="Add">${GO}</button>
         </form>
+        <p class="i-q-status" hidden aria-live="polite"></p>
         <section class="i-q-added" hidden>
           <h3 class="i-q-head"><span>Added</span><span data-count></span></h3>
           <ul class="i-q-list"></ul>
@@ -675,28 +679,31 @@ export function openSpotSession(start = {}) {
       const remember = () => saveLast({ room, spotId });
       const togglePick = open => { $('.i-q-pick').hidden = !open; $('[data-q=where]').setAttribute('aria-expanded', String(open)); };
 
-      const addLines = async text => {
+      const status = text => { const p = $('.i-q-status'); p.textContent = text || ''; p.hidden = !text; };
+      const addLines = async (text, extra = {}) => {
         const lines = String(text).split(/\r?\n/).map(parseLine).filter(Boolean);
         if (!lines.length) return;
         const spot = spotName();
         const known = M.allItems().map(i => ({ name: i.name, category: i.category })).concat(added);
+        const barcode = lines.length === 1 ? extra.barcode || '' : '';
         for (const { name, qty } of lines) {
           // already here (from before, or earlier in this session)? then there's just more of it
-          const same = findSame(M.allItems(), name, room, spotId);
+          const same = findSame(M.allItems(), name, room, spotId, barcode);
           const row = same ? added.find(x => x.key === 'item:' + same.id) : null;
           if (same) {
             const key = 'item:' + same.id;
             const cur = M.clone(M.get(key));
             const before = Number(cur.qty) || 1;
             cur.qty = before + qty;
+            if (barcode && !cur.barcode) cur.barcode = barcode;
             await save(key, cur);
             if (row) { row.qty = cur.qty; added.splice(added.indexOf(row), 1); added.unshift(row); }
             else added.unshift({ key, name: cur.name, qty: cur.qty, category: cur.category || '', created: false, startQty: before });
             continue;
           }
           const key = 'item:' + M.newId();
-          const category = guessCategory(name, known, cats.map(c => c.id));
-          await save(key, { name, qty, category, room, spotId: spotId || null, spot, status: 'owned', acquired: null, replace: null, lastReplaced: null,
+          const category = (extra.category && cats.some(c => c.id === extra.category) ? extra.category : '') || guessCategory(name, known, cats.map(c => c.id));
+          await save(key, { name, qty, category, room, spotId: spotId || null, spot, ...(barcode ? { barcode } : {}), status: 'owned', acquired: null, replace: null, lastReplaced: null,
             price: null, notes: '', link: '', condition: 'good', lastUsed: null, sentimental: false, createdAt: Date.now() });
           const a = { key, name, qty, category, created: true, startQty: 0 };
           added.unshift(a); known.push(a);
@@ -709,9 +716,13 @@ export function openSpotSession(start = {}) {
       $('.i-q-form').addEventListener('submit', async e => {
         e.preventDefault();
         const text = input.value;
+        if (!text.trim()) return;
+        const scanned = pending;
+        pending = null; status('');
         input.value = '';
         input.focus();
-        try { await addLines(text); } catch (err) { input.value = text; }
+        try { await addLines(text, scanned ? { barcode: scanned.code, category: scanned.category } : {}); }
+        catch (err) { input.value = text; pending = scanned; }
       });
       // pasting a list adds every line
       input.addEventListener('paste', e => {
@@ -755,6 +766,7 @@ export function openSpotSession(start = {}) {
           return;
         }
         if (q === 'where') { togglePick($('.i-q-pick').hidden); return; }
+        if (q === 'scan') { scan(); return; }
         if (q === 'addspot') {
           const name = $('[data-q=newspot]').value.trim();
           if (!name) { $('[data-q=newspot]').focus(); return; }
@@ -767,6 +779,32 @@ export function openSpotSession(start = {}) {
         if (q === 'details') { close(); openItemDialog(null, { room, spotId: spotId || null, spot: spotName() }); }
         if (q === 'done') close();
       });
+      /* barcodes: known ones (scanned before, anywhere in the house) go straight in;
+         new ones are looked up, or named once and remembered */
+      const scan = async () => {
+        let code;
+        try { code = await (await import('../../assets/js/scan/barcode.js')).openScanner({ title: 'Scan a barcode' }); }
+        catch (err) { toast(err.message || "The scanner couldn't start."); return; }
+        if (!code) { input.focus(); return; }
+        const known = M.allItems().find(i => i.barcode === code && i.name);
+        if (known) {
+          await addLines(known.name, { barcode: code, category: known.category });
+          status('');
+          input.focus();
+          return;
+        }
+        const P = await import('../../assets/js/scan/product.js');
+        status(P.isProductCode(code) && navigator.onLine !== false ? 'Looking it up…' : '');
+        const hit = navigator.onLine !== false ? await P.lookupProduct(code) : null;
+        pending = { code, category: hit ? ({ food: 'pantry', beauty: 'care' })[hit.kind] || '' : '' };
+        input.value = hit ? hit.name : '';
+        // one short line, gone once it's added
+        status(hit ? 'Found online. Check the name, press Enter.'
+          : P.isProductCode(code) ? 'New barcode: type its name once.' : 'Type a name for this code.');
+        input.focus();
+        if (hit) input.select();
+      };
+
       draw();
       setTimeout(() => (chosen ? input : $('[data-q=room]')).focus(), 50);
     },

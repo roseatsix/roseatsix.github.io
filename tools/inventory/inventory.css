@@ -152,6 +152,11 @@
 .i-q-form:focus-within { border-color: color-mix(in oklab, var(--flower) 60%, var(--border)); }
 .i-q-in { flex: 1; min-width: 0; height: 42px; border: 0; outline: none; background: none; color: var(--text); font: inherit; font-size: 1.05rem; }
 .i-q-go { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--button-bg); color: var(--button-text); cursor: pointer; }
+.i-q-scan { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; color: var(--text-muted); cursor: pointer; }
+.i-q-scan:hover { background: var(--neutral-soft, color-mix(in oklab, var(--text) 6%, var(--surface))); color: var(--text); }
+.i-q-scan svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* shown only after a scan, then gone again */
+.i-q-status { margin: 8px 6px 0; font-size: .82rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .i-q-go svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 
 .i-q-added { margin-top: 18px; }

@@ -42,6 +42,8 @@ const SHELL = /* BUILD:SHELL */ [
   '/assets/js/receipt/parse.js',
   '/assets/js/receipt/review.js',
   '/assets/js/receipt/scan.js',
+  '/assets/js/scan/barcode.js',
+  '/assets/js/scan/product.js',
   '/assets/js/theme-boot.js',
   '/assets/js/tools-list.js',
   '/assets/js/ui/appearance.js',
@@ -123,7 +125,8 @@ const SHELL = /* BUILD:SHELL */ [
   'https://www.gstatic.com/firebasejs/13.2.0/firebase-app-check.js',
 ] /* END:SHELL */;
 
-/* Text recognition (receipts, Documents → Text & OCR): ~16 MB that
+/* Text recognition (receipts, Documents → Text & OCR) and the barcode
+   reader (inventory): ~17 MB that
    rarely changes. Kept in its own cache so app updates don't download
    it again, and saved in the background so scanning works offline
    from the start. Of the three builds of the engine, only the one this
@@ -136,8 +139,10 @@ const VENDOR = /* BUILD:VENDOR */ [
   '/assets/vendor/tesseract/lang/ind.traineddata.gz',
   '/assets/vendor/tesseract/tesseract.min.js',
   '/assets/vendor/tesseract/worker.min.js',
+  '/assets/vendor/zxing/zxing-reader.js',
+  '/assets/vendor/zxing/zxing_reader.wasm',
 ] /* END:VENDOR */;
-const isVendor = path => path.startsWith('/assets/vendor/tesseract/');
+const isVendor = path => path.startsWith('/assets/vendor/tesseract/') || path.startsWith('/assets/vendor/zxing/');
 
 async function coreForThisBrowser() {
   const ok = bytes => { try { return WebAssembly.validate(new Uint8Array(bytes)); } catch (e) { return false; } };

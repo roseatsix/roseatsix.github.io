@@ -319,3 +319,22 @@ dialog.dialog.palette { width: min(560px, calc(100vw - 32px)); margin: 12vh auto
   border-radius: 6px; font: inherit; font-size: .76rem; text-align: center; background: var(--bg);
 }
 @media (pointer: coarse) { .palette-foot { display: none; } }
+
+/* ---------- Barcode scanner (assets/js/scan/barcode.js) ---------- */
+dialog.dialog.scan-dialog { width: min(520px, calc(100vw - 24px)); }
+.scan-title { margin: 0 40px 12px 0; }
+.scan-view { position: relative; aspect-ratio: 4 / 3; border-radius: var(--radius); overflow: hidden; background: #111; }
+.scan-view video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.scan-view.is-off video { display: none; }
+/* the frame matches the part of the picture that's read (middle 80% × 60%) */
+.scan-frame { position: absolute; left: 10%; right: 10%; top: 20%; bottom: 20%; border-radius: 14px; box-shadow: 0 0 0 999px rgb(0 0 0 / .35); border: 2px solid rgb(255 255 255 / .85); }
+.scan-frame::after { content: ""; position: absolute; left: 6%; right: 6%; top: 50%; height: 2px; background: color-mix(in oklab, var(--flower) 80%, white); opacity: .8; animation: scan-line 1.6s ease-in-out infinite alternate; }
+@keyframes scan-line { from { transform: translateY(-34px); } to { transform: translateY(34px); } }
+@media (prefers-reduced-motion: reduce) { .scan-frame::after { animation: none; } }
+.scan-view.is-off .scan-frame { display: none; }
+.scan-msg { position: absolute; left: 0; right: 0; bottom: 10px; margin: 0; padding: 0 16px; text-align: center; color: #fff; font-size: .88rem; font-weight: 600; text-shadow: 0 1px 3px rgb(0 0 0 / .6); }
+.scan-view.is-off .scan-msg { top: 50%; bottom: auto; transform: translateY(-50%); text-shadow: none; }
+.scan-alt { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.scan-alt .btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.scan-typed { display: flex; gap: 8px; margin-top: 10px; }
+.scan-typed .input { flex: 1; }
