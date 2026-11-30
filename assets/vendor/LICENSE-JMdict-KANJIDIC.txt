@@ -1,0 +1,13 @@
+assets/vendor/ja/ (words/*.json, kanji.json) is derived from:
+
+  JMdict (Japanese–English dictionary) and KANJIDIC2 (kanji dictionary),
+  property of the Electronic Dictionary Research and Development Group (EDRDG),
+  https://www.edrdg.org/, used in conformance with the Group's licence:
+  https://www.edrdg.org/edrdg/licence.html
+
+  Licensed under the Creative Commons Attribution-ShareAlike 4.0 International
+  licence: https://creativecommons.org/licenses/by-sa/4.0/
+
+These derived files are shared under the same licence. They were built from the
+originals with scripts/ja/build-dict.py (a subset: words on JMdict's frequency
+lists; up to three meanings each).

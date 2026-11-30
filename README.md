@@ -33,6 +33,7 @@ sign-in and end-to-end encrypted, item-level sync across devices.
 - `tools/generate/`: Generate from DOCX (templates with `{{placeholders}}`, form, formulas, history)
 - `tools/inbox/`: Inbox (paste, photo, Android share target; sort into task, log or wishlist)
 - `tools/learn/`: Learn (case studies of how this site works, through its real code)
+- `tools/lyrics/`: Lyrics (Japanese from your songs: furigana, tap a word for meanings and kanji, kanji ranked by your songs, saved words and practice)
 - `tools/<name>/`: each further tool gets its own folder
 - `scripts/build.mjs`: writes the offline file list into `sw.js` and the security policy into every page
 - `tests/`: `npm test` (no dependencies; Node 22). Runs on every push and before each deploy
@@ -219,3 +220,17 @@ itself. A new one is looked up on Open Food / Beauty / Products Facts
 (`assets/js/scan/product.js`; only the number is sent), and if nobody knows
 it, you name it once. The same barcode in the same spot adds to the quantity.
 The reader (about 1 MB) is cached with the OCR files, in the background.
+
+## Lyrics (Japanese)
+
+`tools/lyrics/`. Paste a song's lyrics (kept private and encrypted, store
+`lyrics`). `dict.js` splits lines into words with kuromoji
+(`assets/vendor/kuromoji/`, Apache-2.0, IPADIC) and looks meanings up in
+JMdict and kanji in KANJIDIC2 (`assets/vendor/ja/`, EDRDG, CC BY-SA 4.0,
+credited in the tool's footer). `assets/vendor/ja/` is built by
+`scripts/ja/build-dict.py` from the EDRDG downloads: words on JMdict's
+frequency lists (about 30,000), split into 32 files by a hash of each
+spelling so a lookup loads one. The dictionaries (~27 MB) are cached when
+the tool is first opened, not for every visitor. Furigana goes on the kanji
+only (`furigana()` lines kana up as anchors). "New only" hides readings for
+kanji you've marked as known. Practice has no schedule.

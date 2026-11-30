@@ -30,8 +30,8 @@ const NOT_SITE = [
   /^\./, /^scripts\//, /^tests\//, /^node_modules\//, /\.md$/i, /^firestore\.rules$/,
   /^package(-lock)?\.json$/, /^sw\.js$/, /LICENSE[^/]*\.txt$/, /VERSION\.txt$/,
 ];
-/* OCR and barcode reader: large, rarely change, cached separately (see sw.js). */
-const IS_VENDOR = /^assets\/vendor\/(tesseract|zxing)\//;
+/* OCR, barcode reader and Japanese dictionaries: large, rarely change, cached separately (see sw.js). */
+const IS_VENDOR = /^assets\/vendor\/(tesseract|zxing|kuromoji|ja)\//;
 /* Not worth keeping offline: icon sizes only used at install time. */
 const NOT_OFFLINE = [/^assets\/icons\/(?!apple-touch-icon|icon-192)/];
 
