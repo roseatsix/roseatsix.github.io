@@ -1,0 +1,97 @@
+/* Lyrics: Japanese from your songs. */
+
+.ly-empty { text-align: center; }
+.ly-empty .btn { margin-top: 6px; }
+.ly-intro { margin: 0; color: var(--text-muted); font-size: .92rem; }
+
+/* songs */
+.ly-songs { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+@media (min-width: 760px) { .ly-songs { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); } }
+.ly-song-card { display: grid; gap: 2px; text-decoration: none; color: var(--text); }
+.ly-song-title { font-family: var(--font-display); font-variation-settings: var(--display-var); font-weight: var(--display-weight); font-size: 1.15rem; }
+.ly-song-artist { color: var(--text-muted); font-size: .9rem; }
+.ly-song-stat { margin-top: 6px; font-size: .8rem; color: var(--text-muted); }
+.ly-bar { display: block; height: 5px; margin-top: 4px; border-radius: 999px; background: var(--neutral-soft, color-mix(in oklab, var(--text) 7%, var(--surface))); overflow: hidden; }
+.ly-bar span { display: block; height: 100%; border-radius: 999px; background: var(--leaf); }
+
+/* one song */
+.ly-detail { gap: 14px; }
+.ly-head { display: flex; align-items: center; gap: 12px; }
+.ly-head-text { flex: 1; min-width: 0; }
+.ly-head h1 { margin: 0; font-family: var(--font-display); font-variation-settings: var(--display-var); font-weight: var(--display-weight); font-size: clamp(1.4rem, 5vw, 2rem); line-height: 1.2; }
+.ly-head p { margin: 2px 0 0; color: var(--text-muted); }
+.ly-head .icon-btn { flex: none; text-decoration: none; }
+.ly-head .icon-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ly-modes { align-self: start; }
+.ly-text { padding: 20px 18px; font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", system-ui, sans-serif; font-size: 1.22rem; line-height: 2.5; }
+@media (min-width: 720px) { .ly-text { padding: 28px 36px; font-size: 1.32rem; } }
+.ly-line { min-height: 1.2em; }
+.ly-line.is-blank { height: 1.1em; }
+.ly-w {
+  display: inline; padding: 0 1px; margin: 0; border: 0; border-radius: 4px; background: none; color: inherit; font: inherit; line-height: inherit; cursor: pointer;
+  box-shadow: inset 0 -2px 0 color-mix(in oklab, var(--flower) 22%, transparent);
+}
+.ly-w:hover, .ly-w:focus-visible { background: var(--flower-soft); }
+.ly-text rt { font-size: .5em; color: var(--text-muted); font-weight: 500; letter-spacing: .02em; }
+.ly-tip { margin: -4px 0 0; }
+
+/* kanji */
+.ly-kanji { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.ly-k {
+  display: grid; justify-items: center; gap: 2px; width: 100%; padding: 12px 6px 10px; border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--surface); color: var(--text); font: inherit; cursor: pointer;
+}
+.ly-k:hover { border-color: color-mix(in oklab, var(--flower) 45%, var(--border)); }
+.ly-k-ch { font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif; font-size: 2.1rem; line-height: 1.15; }
+.ly-k-mean { max-width: 100%; font-size: .74rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ly-k-count { font-size: .72rem; font-weight: 800; color: var(--flower-deep); }
+.ly-k.is-known { background: var(--leaf-soft); border-color: transparent; }
+.ly-k.is-known .ly-k-count { color: var(--leaf-deep); }
+
+/* words */
+.ly-words-head { display: flex; align-items: center; justify-content: space-between; color: var(--text-muted); font-size: .9rem; }
+.ly-words { list-style: none; margin: 0; padding: 4px 16px; }
+.ly-words li { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; padding: 10px 0; border-top: 1px solid color-mix(in oklab, var(--border) 60%, transparent); }
+.ly-words li:first-child { border-top: 0; }
+.ly-word-main { display: flex; align-items: baseline; gap: 10px; }
+.ly-word-w { font-size: 1.2rem; font-weight: 600; }
+.ly-word-r { color: var(--text-muted); }
+.ly-word-m { grid-column: 1; font-size: .88rem; }
+.ly-word-song { grid-column: 1; font-size: .78rem; color: var(--text-muted); }
+.ly-word-x { grid-column: 2; grid-row: 1 / span 3; width: 34px; height: 34px; }
+.ly-word-x svg, .ly-sheet .btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* practice */
+.ly-practice { justify-items: center; }
+.ly-count { margin: 0; color: var(--text-muted); font-size: .85rem; }
+.ly-card { width: min(520px, 100%); min-height: 230px; display: grid; align-content: center; justify-items: center; gap: 6px; text-align: center; }
+.ly-card-w { margin: 0; font-size: clamp(2.2rem, 10vw, 3.2rem); font-weight: 600; line-height: 1.2; }
+.ly-card-r { margin: 0; font-size: 1.2rem; color: var(--flower-deep); }
+.ly-card-m { margin: 0; max-width: 34ch; }
+.ly-card-line { margin: 8px 0 0; font-size: .88rem; color: var(--text-muted); }
+.ly-card-actions { display: flex; gap: 10px; }
+.ly-show { min-width: 160px; }
+
+/* sheets */
+.ly-sheet-head h2 { margin: 0 40px 0 0; font-size: 2rem; font-weight: 600; }
+.ly-sheet-r { margin: 2px 0 10px; font-size: 1.15rem; color: var(--flower-deep); }
+.ly-entry + .ly-entry { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
+.ly-entry-forms { margin: 0 0 4px; font-weight: 600; }
+.ly-entry ol { margin: 0; padding-left: 1.3em; }
+.ly-entry li { margin: 3px 0; }
+.ly-pos { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 999px; background: var(--neutral-soft, color-mix(in oklab, var(--text) 7%, var(--surface))); color: var(--text-muted); font-size: .72rem; font-weight: 700; vertical-align: 1px; }
+.ly-sheet h3 { margin: 18px 0 6px; font-family: var(--font-body); font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); }
+.ly-kbs { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.ly-kb { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; align-items: start; }
+.ly-kb-ch { grid-row: span 2; font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif; font-size: 2.4rem; line-height: 1.1; }
+.ly-kbs-big .ly-kb-ch { font-size: 4rem; }
+.ly-kb-info { display: grid; gap: 2px; min-width: 0; }
+.ly-kb-mean { font-weight: 600; }
+.ly-kb-read { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: .9rem; color: var(--text-muted); }
+.ly-kb-tags { font-size: .76rem; color: var(--text-muted); }
+.ly-kb-known { grid-column: 2; justify-self: start; }
+.ly-uses { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.ly-uses li { display: grid; }
+.ly-uses a { color: var(--text); text-decoration: none; font-size: 1.05rem; }
+.ly-uses mark { background: var(--flower-soft); color: inherit; border-radius: 3px; padding: 0 1px; }
+.ly-lyrics-in { font-family: "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; line-height: 1.7; }

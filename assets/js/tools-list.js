@@ -21,6 +21,8 @@ export const TOOLS = [
     href: 'tools/inbox/', icon: 'inbox', status: 'ready' },
   { group: 'everyday', name: 'Home inventory', desc: 'What you own, where it lives.',
     href: 'tools/inventory/', icon: 'home', status: 'ready' },
+  { group: 'learning', name: 'Lyrics', desc: 'Japanese from the songs you love: furigana, meanings and the kanji they use.',
+    href: 'tools/lyrics/', icon: 'music', status: 'ready' },
   { group: 'learning', name: 'Learn to code', desc: 'Case studies of how this site works, through its own code.',
     href: 'tools/learn/', icon: 'learn', status: 'ready' },
 
@@ -48,6 +50,7 @@ export const ICONS = {
   extract:  '<path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M14 3.5v5h5"/><path d="M12 11v6"/><path d="m9.5 14.5 2.5 2.5 2.5-2.5"/>',
   scan:     '<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M8 9h8M8 12h8M8 15h5"/>',
   inbox:    '<path d="M4 13.5 6.5 5.5h11l2.5 8"/><path d="M4 13.5v4.5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4.5h-5a3 3 0 0 1-6 0z"/>',
+  music:    '<path d="M9 18V5.5l10-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
   learn:    '<path d="M8.5 8 4 12l4.5 4"/><path d="m15.5 8 4.5 4-4.5 4"/><path d="M13.5 5.5 10.5 18.5"/>',
   sparkdoc: '<path d="M13 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9.5"/><path d="M8.5 13h6M8.5 16.5h4"/><path d="M18 2.5l.8 1.9 1.9.8-1.9.8-.8 1.9-.8-1.9-1.9-.8 1.9-.8z"/>',
 };

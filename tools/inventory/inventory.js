@@ -70,6 +70,22 @@ main.addEventListener('click', e => {
     case 'bought': return D.markBought(id).catch(fail);
     case 'restore': ui.showGone = true; return D.restoreItem(id).catch(fail);
     case 'more': (ui.moreGroups ||= new Set()).add(id); return render();
+    /* selecting many: move, change category or delete them together */
+    case 'select': ui.select = new Set(); return render();
+    case 'select-done': ui.select = null; return render();
+    case 'pick': if (ui.select) { if (ui.select.has(id)) ui.select.delete(id); else ui.select.add(id); } return render();
+    case 'pick-group': {
+      e.preventDefault();   // inside the group's <summary>: don't fold it
+      const ids = b.dataset.ids.split(',');
+      const all = ids.every(x => ui.select.has(x));
+      for (const x of ids) { if (all) ui.select.delete(x); else ui.select.add(x); }
+      return render();
+    }
+    case 'bulk-move': case 'bulk-cat': case 'bulk-delete': {
+      const ids = [...ui.select];
+      const fn = { 'bulk-move': D.openBulkMove, 'bulk-cat': D.openBulkCategory, 'bulk-delete': D.openBulkDelete }[b.dataset.act];
+      return fn(ids).then(done => { if (done) { ui.select = null; render(); } });
+    }
     case 'open-all':
     case 'close-all':
       ui.openGroups = new Set(b.dataset.act === 'open-all' ? [...main.querySelectorAll('[data-group]')].map(d => d.dataset.group) : []);

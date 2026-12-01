@@ -107,6 +107,11 @@ const SHELL = /* BUILD:SHELL */ [
   '/tools/learn/index.html',
   '/tools/learn/learn.css',
   '/tools/learn/runner.js',
+  '/tools/lyrics/app.js',
+  '/tools/lyrics/dict.js',
+  '/tools/lyrics/',
+  '/tools/lyrics/index.html',
+  '/tools/lyrics/lyrics.css',
   '/tools/split/app.js',
   '/tools/split/',
   '/tools/split/index.html',
@@ -132,6 +137,52 @@ const SHELL = /* BUILD:SHELL */ [
    from the start. Of the three builds of the engine, only the one this
    browser will use is saved (the same check Tesseract makes). */
 const VENDOR = /* BUILD:VENDOR */ [
+  '/assets/vendor/ja/kanji.json',
+  '/assets/vendor/ja/words/00.json',
+  '/assets/vendor/ja/words/01.json',
+  '/assets/vendor/ja/words/02.json',
+  '/assets/vendor/ja/words/03.json',
+  '/assets/vendor/ja/words/04.json',
+  '/assets/vendor/ja/words/05.json',
+  '/assets/vendor/ja/words/06.json',
+  '/assets/vendor/ja/words/07.json',
+  '/assets/vendor/ja/words/08.json',
+  '/assets/vendor/ja/words/09.json',
+  '/assets/vendor/ja/words/10.json',
+  '/assets/vendor/ja/words/11.json',
+  '/assets/vendor/ja/words/12.json',
+  '/assets/vendor/ja/words/13.json',
+  '/assets/vendor/ja/words/14.json',
+  '/assets/vendor/ja/words/15.json',
+  '/assets/vendor/ja/words/16.json',
+  '/assets/vendor/ja/words/17.json',
+  '/assets/vendor/ja/words/18.json',
+  '/assets/vendor/ja/words/19.json',
+  '/assets/vendor/ja/words/20.json',
+  '/assets/vendor/ja/words/21.json',
+  '/assets/vendor/ja/words/22.json',
+  '/assets/vendor/ja/words/23.json',
+  '/assets/vendor/ja/words/24.json',
+  '/assets/vendor/ja/words/25.json',
+  '/assets/vendor/ja/words/26.json',
+  '/assets/vendor/ja/words/27.json',
+  '/assets/vendor/ja/words/28.json',
+  '/assets/vendor/ja/words/29.json',
+  '/assets/vendor/ja/words/30.json',
+  '/assets/vendor/ja/words/31.json',
+  '/assets/vendor/kuromoji/dict/base.dat.gz',
+  '/assets/vendor/kuromoji/dict/cc.dat.gz',
+  '/assets/vendor/kuromoji/dict/check.dat.gz',
+  '/assets/vendor/kuromoji/dict/tid.dat.gz',
+  '/assets/vendor/kuromoji/dict/tid_map.dat.gz',
+  '/assets/vendor/kuromoji/dict/tid_pos.dat.gz',
+  '/assets/vendor/kuromoji/dict/unk.dat.gz',
+  '/assets/vendor/kuromoji/dict/unk_char.dat.gz',
+  '/assets/vendor/kuromoji/dict/unk_compat.dat.gz',
+  '/assets/vendor/kuromoji/dict/unk_invoke.dat.gz',
+  '/assets/vendor/kuromoji/dict/unk_map.dat.gz',
+  '/assets/vendor/kuromoji/dict/unk_pos.dat.gz',
+  '/assets/vendor/kuromoji/kuromoji.js',
   '/assets/vendor/tesseract/core/tesseract-core-lstm.wasm.js',
   '/assets/vendor/tesseract/core/tesseract-core-relaxedsimd-lstm.wasm.js',
   '/assets/vendor/tesseract/core/tesseract-core-simd-lstm.wasm.js',
@@ -142,7 +193,9 @@ const VENDOR = /* BUILD:VENDOR */ [
   '/assets/vendor/zxing/zxing-reader.js',
   '/assets/vendor/zxing/zxing_reader.wasm',
 ] /* END:VENDOR */;
-const isVendor = path => path.startsWith('/assets/vendor/tesseract/') || path.startsWith('/assets/vendor/zxing/');
+const isVendor = path => /^\/assets\/vendor\/(tesseract|zxing|kuromoji|ja)\//.test(path);
+// The Japanese dictionaries (~30 MB, Lyrics only) are saved when that tool is first opened, not for everyone.
+const LAZY = path => /^\/assets\/vendor\/(kuromoji|ja)\//.test(path);
 
 async function coreForThisBrowser() {
   const ok = bytes => { try { return WebAssembly.validate(new Uint8Array(bytes)); } catch (e) { return false; } };
@@ -155,7 +208,7 @@ async function saveVendor() {
   if (self.navigator && self.navigator.connection && self.navigator.connection.saveData) return;   // Data Saver on: wait until it's used
   const core = await coreForThisBrowser();
   const cache = await caches.open(VENDOR_VERSION);
-  const wanted = VENDOR.filter(u => !u.includes('/core/') || u.endsWith('/' + core));
+  const wanted = VENDOR.filter(u => !LAZY(u) && (!u.includes('/core/') || u.endsWith('/' + core)));
   for (const url of wanted) {
     if (await cache.match(url)) continue;
     try { const res = await fetch(url); if (res.ok) await cache.put(url, res); } catch (e) { return; }   // offline: try next time
