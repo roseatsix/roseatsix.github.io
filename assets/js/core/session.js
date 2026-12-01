@@ -9,9 +9,7 @@
                     this account (i.e. not the owner)
      needsSetup   – owner signed in, vault not created yet
      locked       – vault exists, passphrase needed on this device
-     unlocked     – keys in memory, data readable. With `local: true`
-                    the data is kept on this device only (no account):
-                    see useLocally()
+     unlocked     – keys in memory, data readable
      error        – something failed; `error` has a message
    ========================================================== */
 
@@ -19,7 +17,7 @@ import { loadFirebase, isConfigured } from './firebase.js';
 import * as C from './crypto.js';
 import { idbGet, idbSet, idbDel } from './idb.js';
 
-let state = { status: 'loading', user: null, error: null, local: false };
+let state = { status: 'loading', user: null, error: null };
 let keys = null;
 let vaultDoc = null;
 let started = null;
@@ -61,16 +59,12 @@ export function start() {
 }
 
 async function boot() {
-  if (!isConfigured()) {
-    if (!(await openLocal())) set({ status: 'unconfigured' });
-    return;
-  }
+  if (!isConfigured()) { set({ status: 'unconfigured' }); return; }
   let fb;
   try {
     fb = await loadFirebase();
   } catch (e) {
     console.error(e);
-    if (await openLocal()) return;
     set({ status: 'error', error: "Couldn't load sign-in. Check your connection and reload." });
     return;
   }
@@ -91,12 +85,9 @@ const keysRef = (fb, uid) => fb.F.doc(fb.db, 'users', uid, 'meta', 'keys');
 async function handleUser(user) {
   keys = null;
   vaultDoc = null;
-  if (!user) {
-    if (!(await openLocal())) set({ status: 'signedOut', user: null, error: null, local: false });
-    return;
-  }
+  if (!user) { set({ status: 'signedOut', user: null, error: null }); return; }
 
-  set({ status: 'loading', user: userInfo(user), error: null, local: false });
+  set({ status: 'loading', user: userInfo(user), error: null });
 
   // Remembered device: unlock straight away (works offline too).
   const remembered = await idbGet('keys', user.uid).catch(() => null);
@@ -192,80 +183,6 @@ export async function recover(recoveryCode, newPassphrase, remember) {
   await activate(master, remember);
 }
 
-/** Choose a new passphrase, knowing the current one. Only the
-    passphrase's sealed copy changes: the data key and the recovery
-    key stay the same, so nothing needs re-encrypting. */
-export async function changePassphrase(current, next) {
-  if (state.status !== 'unlocked' || state.local) throw new Error('Unlock your vault first');
-  const fb = await loadFirebase();
-  const ref = keysRef(fb, state.user.uid);
-  const snap = await fb.F.getDoc(ref);
-  if (!snap.exists()) throw new Error('No vault found for this account.');
-  const master = await C.openMaster(snap.data().passphrase, current);
-  try {
-    const sealed = await C.sealMaster(master, next, C.PASSPHRASE_ITERATIONS);
-    await fb.F.updateDoc(ref, { passphrase: sealed });
-    vaultDoc = { ...snap.data(), passphrase: sealed };
-  } finally {
-    master.fill(0);
-  }
-}
-
-/* ---------- This device only (no account) ----------
-
-   The tools work without signing in: a random key is made on this
-   device (kept like a remembered device's keys), and the store keeps
-   everything in this browser's encrypted storage, never sending it
-   anywhere. Signing in later moves it into the account (store.js,
-   adoptLocalData). */
-
-export const LOCAL_UID = 'local';
-const LOCAL_USER = { uid: LOCAL_UID, name: 'This device only', email: '', photo: '' };
-const LOCAL_FLAG = 'ras-local';
-
-export function usesLocal() {
-  try { return localStorage.getItem(LOCAL_FLAG) === '1'; } catch (e) { return false; }
-}
-
-/** Keys for the device-only data, if there are any. */
-export async function localKeys() {
-  const k = await idbGet('keys', LOCAL_UID).catch(() => null);
-  return k && k.dataKey && k.idKey ? k : null;
-}
-
-/** Start (or reopen) using the tools on this device only. */
-export async function useLocally() {
-  let k = await localKeys();
-  if (!k) {
-    const master = C.randomBytes(32);
-    k = await C.deriveKeys(master);
-    master.fill(0);
-    await idbSet('keys', LOCAL_UID, k);
-  }
-  try { localStorage.setItem(LOCAL_FLAG, '1'); } catch (e) {}
-  keys = k;
-  set({ status: 'unlocked', user: LOCAL_USER, error: null, local: true });
-}
-
-/** Signed out: go back to the device-only data if it's in use. */
-async function openLocal() {
-  if (!usesLocal()) return false;
-  try { await useLocally(); return true; } catch (e) { console.error(e); return false; }
-}
-
-/** After the device-only data has moved into the account (or been erased). */
-export async function forgetLocal() {
-  try { localStorage.removeItem(LOCAL_FLAG); } catch (e) {}
-  await idbDel('keys', LOCAL_UID).catch(() => {});
-}
-
-/** Leave the device-only mode (its data stays until erased or moved). */
-export async function stopLocal() {
-  try { localStorage.removeItem(LOCAL_FLAG); } catch (e) {}
-  keys = null;
-  set({ status: isConfigured() ? 'signedOut' : 'unconfigured', user: null, error: null, local: false });
-}
-
 async function activate(master, remember) {
   keys = await C.deriveKeys(master);
   master.fill(0);
@@ -277,7 +194,7 @@ async function activate(master, remember) {
 
 /** Forget the keys on this device; the passphrase is needed again. */
 export async function lock() {
-  if (!state.user || state.local) return;
+  if (!state.user) return;
   keys = null;
   await idbDel('keys', state.user.uid).catch(() => {});
   set({ status: 'loading' });

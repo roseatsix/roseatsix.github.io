@@ -1,6 +1,6 @@
 /* Home inventory views. Each returns HTML; inventory.js wires events. */
 
-import { esc, localChoice } from '../../assets/js/ui/dom.js';
+import { esc } from '../../assets/js/ui/dom.js';
 import * as M from './model.js';
 
 export const ICONS = {
@@ -27,7 +27,7 @@ const where = i => {
 export function renderGate(st) {
   const copy = {
     signedOut: ['Your inventory is private', 'Sign in with Google to start. Everything is encrypted on your device before it syncs.', 'Sign in'],
-    unconfigured: ['Use it on this device', "Sign-in isn't connected on this copy of the site, but your data can stay on this device.", null],
+    unconfigured: ["Sync isn't set up", 'The inventory needs sign-in to be connected first.', null],
     needsSetup: ['Set up your vault', 'Choose a passphrase to encrypt your data.', 'Set up vault'],
     locked: ['Unlock your inventory', 'Enter your passphrase to open it on this device.', 'Unlock'],
     denied: ["Can't open your data", 'The database refused access for this account.', null],
@@ -39,7 +39,7 @@ export function renderGate(st) {
     <div class="gate">
       <svg class="gate-blossom" aria-hidden="true"><use href="#blossom"/></svg>
       <h1>${esc(title)}</h1><p>${esc(text)}</p>
-      ${action ? `<button class="btn btn-primary" type="button" data-act="gate">${esc(action)}</button>` : ''}${localChoice(st)}
+      ${action ? `<button class="btn btn-primary" type="button" data-act="gate">${esc(action)}</button>` : ''}
     </div>`;
 }
 

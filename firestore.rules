@@ -9,10 +9,6 @@ rules_version = '2';
 // - items can only move forward one revision at a time, so nothing is
 //   ever overwritten blindly, even by a bug;
 // - version history is append-only: versions can't be edited or deleted;
-// - the encryption keys document is written once; after that only the
-//   passphrase's sealed copy can change (new passphrase or recovery), so
-//   no bug or stray write can replace the keys and lock you out of your
-//   data for good;
 // - documents must have the expected shape and size, so the database
 //   can't be used to store arbitrary files.
 // (All contents are encrypted in the browser before they reach here.)
@@ -43,19 +39,9 @@ service cloud.firestore {
         && d.passphrase is map && d.recovery is map;
     }
 
-    // Only the passphrase's sealed copy may change, and it must stay
-    // a complete sealed key.
-    function onlyPassphraseChanged() {
-      let p = request.resource.data.passphrase;
-      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['passphrase'])
-        && p.keys().hasAll(['alg', 'iterations', 'salt', 'iv', 'ct'])
-        && p.iterations is int && p.iterations >= 100000;
-    }
-
     match /users/{uid}/meta/keys {
       allow read: if isSelf(uid);
-      allow create: if isSelf(uid) && validKeys();
-      allow update: if isSelf(uid) && validKeys() && onlyPassphraseChanged();
+      allow create, update: if isSelf(uid) && validKeys();
     }
 
     match /users/{uid}/items/{itemId} {

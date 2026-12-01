@@ -5,7 +5,6 @@
   "description": "Not needed to run the site; only for the tests and the build script.",
   "scripts": {
     "test": "node --test \"tests/*.test.js\"",
-    "build": "node scripts/build.mjs",
-    "test:browser": "node --test \"tests/browser/*.test.mjs\""
+    "build": "node scripts/build.mjs"
   }
 }

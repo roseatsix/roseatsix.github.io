@@ -16,10 +16,6 @@
    field (see merge.js). Edits made offline wait in an encrypted
    outbox on this device and are sent when you're back online.
 
-   On this device only (no account, session `local`), the outbox is
-   all there is: items stay in it and are never sent. When you sign
-   in and unlock, adoptLocalData() moves them into the account.
-
    Usage (in a tool page):
      const notes = openStore('journal');
      notes.subscribe(items => render(items));
@@ -56,16 +52,15 @@ const statusListeners = new Set();
 let lastStatus = null;
 
 export function getSyncStatus() {
-  let pending = 0, syncing = false, error = null, local = false;
+  let pending = 0, syncing = false, error = null;
   for (const s of stores) {
     if (!s.running) continue;
-    if (s.localMode) { local = true; continue; }
     pending += s.local.size;
     syncing = syncing || s.flushing;
     error = error || s.error;
   }
   const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
-  const state = local ? 'local' : offline ? 'offline' : syncing ? 'syncing' : error ? 'error' : pending ? 'pending' : 'synced';
+  const state = offline ? 'offline' : syncing ? 'syncing' : error ? 'error' : pending ? 'pending' : 'synced';
   return { state, pending, error: error ? String(error.message || error) : null };
 }
 
@@ -144,7 +139,7 @@ class Store {
         data: cur.data,
         rev: r ? r.rev : 0,
         updatedAt: l ? l.at : r.updatedAt,
-        pending: !!l && !this.localMode,
+        pending: !!l,
       });
     }
     return out.sort((a, b) => b.updatedAt - a.updatedAt);
@@ -166,7 +161,6 @@ class Store {
   /** Every saved version of an item, newest first. */
   async history(key, max = 50) {
     await this.ready();
-    if (this.localMode) return [];
     const { db, F } = this.fb;
     const docId = await this._docId(key);
     const q = F.query(F.collection(db, 'users', this.uid, 'items', docId, 'versions'), F.orderBy('rev', 'desc'), F.limit(max));
@@ -209,10 +203,9 @@ class Store {
     this.running = true;
     const gen = ++this.generation;
     try {
-      const st = S.getState();
-      this.localMode = !!st.local;
       this.keys = S.getKeys();
-      this.uid = st.user.uid;
+      this.uid = S.getState().user.uid;
+      this.fb = await loadFirebase();
       this.tag = await C.tag(this.keys.idKey, 'tool\u0000' + this.tool);
       const prefix = `${this.uid}/${this.tag}/`;
       for (const [, sealed] of await idbEntries('outbox', prefix)) {
@@ -223,15 +216,6 @@ class Store {
       }
       if (gen !== this.generation) return;
 
-      if (this.localMode) {               // nothing to load: it's all here
-        this.isReady = true;
-        this._resolveReady();
-        this._emit();
-        return;
-      }
-
-      this.fb = await loadFirebase();
-      if (gen !== this.generation) return;
       const { db, F } = this.fb;
       this.coll = F.collection(db, 'users', this.uid, 'items');
       this.chain = Promise.resolve();
@@ -257,7 +241,6 @@ class Store {
     this.remote.clear();
     this.local.clear();
     this.keys = null;
-    this.localMode = false;
     this.error = null;
     this._resetReady();
     this._emit();
@@ -312,7 +295,7 @@ class Store {
     await idbSet('outbox', `${this.uid}/${this.tag}/${entry.docId}`, sealed);
   }
 
-  async _write(key, next, { adopt = false } = {}) {
+  async _write(key, next) {
     if (typeof key !== 'string' || !key) throw new Error('Item key must be a non-empty string');
     if (!this.running) throw new Error('Unlock your vault first');
     await this.ready();
@@ -320,14 +303,12 @@ class Store {
     const prev = this.local.get(docId);
     let entry;
     if (prev) {
-      entry = { ...prev, local: adopt ? mergeItem(undefined, next, stateOf(prev.local)) : next, seq: prev.seq + 1, at: Date.now() };
+      entry = { ...prev, local: next, seq: prev.seq + 1, at: Date.now() };
     } else {
       const r = this.remote.get(docId);
       entry = {
-        docId, key, tool: this.tool,
-        // Adopted from this device: no base, so it's merged field by
-        // field with what the account has, instead of replacing it.
-        base: r && !adopt ? { rev: r.rev, data: r.data, deleted: r.deleted } : null,
+        docId, key,
+        base: r ? { rev: r.rev, data: r.data, deleted: r.deleted } : null,
         local: next, seq: 1, at: Date.now(),
       };
     }
@@ -338,7 +319,7 @@ class Store {
   }
 
   flushSoon(delay = 0) {
-    if (!this.running || this.localMode) return;
+    if (!this.running) return;
     clearTimeout(this.timer);
     this.timer = setTimeout(() => this._flush(), delay);
   }
@@ -453,40 +434,3 @@ class Store {
 }
 
 export const deviceId = DEVICE;
-
-/* ---------- Moving device-only data into the account ---------- */
-
-/* After signing in and unlocking, whatever was saved "on this device
-   only" is written into the account (merged field by field with what's
-   already there), then the device-only copy and its key are removed. */
-let adopting = false;
-async function adoptLocalData() {
-  if (adopting) return;
-  adopting = true;
-  try {
-    const entries = await idbEntries('outbox', S.LOCAL_UID + '/');
-    const lk = await S.localKeys();
-    if (!entries.length || !lk) { if (!entries.length) await S.forgetLocal(); return; }
-    let moved = 0;
-    for (const [id, sealed] of entries) {
-      const st = S.getState();
-      if (st.status !== 'unlocked' || st.local) return;    // signed out meanwhile: try again next time
-      let e;
-      try { e = await C.decryptJSON(lk.dataKey, sealed.iv, sealed.ct, OUTBOX_AAD); } catch (err) { continue; }
-      const next = stateOf(e.local);
-      if (e.tool && !next.deleted) {
-        await openStore(e.tool)._write(e.key, next, { adopt: true });
-        moved++;
-      }
-      await idbDel('outbox', id);
-    }
-    await S.forgetLocal();
-    if (moved) dispatchEvent(new CustomEvent('ras:local-adopted', { detail: { moved } }));
-  } catch (e) {
-    console.warn('Could not move device-only data into the account yet', e);
-  } finally {
-    adopting = false;
-  }
-}
-
-S.onChange(st => { if (st.status === 'unlocked' && !st.local) adoptLocalData(); });

@@ -12,12 +12,10 @@ import * as S from '../core/session.js';
 import { openStore, onSyncStatus } from '../core/store.js';
 import { same } from '../core/merge.js';
 import { esc, ICON, toast } from './dom.js';
-import { isConfigured } from '../core/firebase.js';
 import { mountThemeControls } from './theme-controls.js';
 import { openBackupDialog } from './backup.js';
 import {
   openSetupDialog, openUnlockDialog, openDeniedDialog, openUnconfiguredDialog,
-  openChangePassphraseDialog, openLocalDialog,
 } from './vault-dialogs.js';
 
 const T = window.RAS_THEME;
@@ -28,7 +26,6 @@ const SYNC_TEXT = {
   pending: 'Waiting to sync',
   offline: "Offline: changes are saved on this device and will sync when you're back",
   error: "Couldn't sync, retrying soon",
-  local: 'Saved on this device only',
 };
 
 export function mountHeader({ autoUnlock = false } = {}) {
@@ -86,7 +83,7 @@ export function mountHeader({ autoUnlock = false } = {}) {
         slot.innerHTML = avatarButton(u, null);
         break;
       case 'unlocked':
-        slot.innerHTML = st.local ? localButton() : avatarButton(u, syncState.state);
+        slot.innerHTML = avatarButton(u, syncState.state);
         break;
       case 'error':
         slot.innerHTML = `<button class="btn btn-ghost" type="button" data-act="retry" title="${esc(st.error)}">${ICON.refresh}Retry</button>`;
@@ -128,7 +125,6 @@ export function mountHeader({ autoUnlock = false } = {}) {
     const menu = document.createElement('div');
     menu.className = 'menu';
     menu.setAttribute('role', 'menu');
-    if (st.local) return localMenu(menu);
     const status = st.status === 'unlocked'
       ? `<div class="menu-status"><span class="sync-dot" data-state="${syncState.state}"></span><span data-sync-text>${esc(syncText())}</span></div>`
       : '';
@@ -143,26 +139,8 @@ export function mountHeader({ autoUnlock = false } = {}) {
         <button class="menu-item" role="menuitem" data-m="denied">${ICON.lock}Details</button>` : ''}
       ${st.status === 'unlocked' ? `
         <button class="menu-item" role="menuitem" data-m="backup">${ICON.download}Backup &amp; restore</button>
-        <button class="menu-item" role="menuitem" data-m="passphrase">${ICON.key}Change passphrase</button>
         <button class="menu-item" role="menuitem" data-m="lock">${ICON.lock}Lock on this device</button>` : ''}
       <button class="menu-item" role="menuitem" data-m="signout">${ICON.logout}Sign out</button>`;
-    showMenu(menu);
-  }
-
-  /* No account: the data is in this browser only. */
-  function localMenu(menu) {
-    menu.innerHTML = `
-      <div class="menu-head">
-        <p class="menu-name">On this device only</p>
-        <div class="menu-status"><span class="sync-dot" data-state="local"></span><span>Not synced: kept in this browser</span></div>
-      </div>
-      ${isConfigured() ? `<button class="menu-item" role="menuitem" data-m="signin">${ICON.google}Sign in to sync</button>` : ''}
-      <button class="menu-item" role="menuitem" data-m="backup">${ICON.download}Backup &amp; restore</button>
-      <button class="menu-item" role="menuitem" data-m="local-info">${ICON.info}What this means</button>`;
-    showMenu(menu);
-  }
-
-  function showMenu(menu) {
     slot.appendChild(menu);
     slot.querySelector('[data-act=menu]').setAttribute('aria-expanded', 'true');
     menu.querySelector('.menu-item').focus();
@@ -171,9 +149,6 @@ export function mountHeader({ autoUnlock = false } = {}) {
       const item = e.target.closest('[data-m]');
       if (!item) return;
       closeMenu();
-      if (item.dataset.m === 'signin') { const btn = slot.querySelector('[data-act=menu]'); if (btn) doSignIn(btn); }
-      if (item.dataset.m === 'local-info') runFlow(openLocalDialog);
-      if (item.dataset.m === 'passphrase') { if (await runFlow(openChangePassphraseDialog)) toast('Passphrase changed'); }
       if (item.dataset.m === 'backup') openBackupDialog();
       if (item.dataset.m === 'lock') { await S.lock(); toast('Locked. Your passphrase is needed again on this device.'); }
       if (item.dataset.m === 'signout') { await S.signOut(); toast('Signed out'); }
@@ -213,27 +188,9 @@ export function mountHeader({ autoUnlock = false } = {}) {
     if (txt) txt.textContent = syncText();
   });
 
-  // "Use on this device only" on a tool's sign-in screen.
-  document.addEventListener('click', async e => {
-    const b = e.target.closest('[data-local-start]');
-    if (!b) return;
-    b.disabled = true;
-    try { await S.useLocally(); } catch (err) { console.error(err); toast("This browser can't keep data here (private window?)."); b.disabled = false; }
-  });
-
-  addEventListener('ras:local-adopted', e => {
-    const n = e.detail.moved;
-    toast(`Moved ${n} ${n === 1 ? 'thing' : 'things'} from this device into your account`);
-  });
-
   S.onChange(render);
   S.start();
   syncAppearance();
-}
-
-function localButton() {
-  return `<button class="icon-btn" type="button" data-act="menu" aria-haspopup="menu" aria-expanded="false"
-            aria-label="On this device only" title="${esc(SYNC_TEXT.local)}">${ICON.device}</button>`;
 }
 
 function avatarButton(u, sync) {

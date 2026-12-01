@@ -238,88 +238,17 @@ export function openDeniedDialog() {
   });
 }
 
-/* ---------- Change passphrase ---------- */
-
-export function openChangePassphraseDialog() {
-  return openDialog({
-    label: 'Change passphrase',
-    render(el, close) {
-      el.innerHTML = `
-        ${BLOSSOM}
-        <h2>Change passphrase</h2>
-        <p>Your other devices keep working; they'll ask for the new passphrase the next time they need it. Your recovery key stays the same.</p>
-        <form novalidate>
-          <label class="field">
-            <span class="field-label">Current passphrase</span>
-            <input class="input" type="password" name="p" autocomplete="current-password" required autofocus>
-          </label>
-          <label class="field">
-            <span class="field-label">New passphrase</span>
-            <input class="input" type="password" name="p1" autocomplete="new-password" minlength="${MIN_LENGTH}" required>
-            <span class="hint">At least ${MIN_LENGTH} characters.</span>
-          </label>
-          <label class="field">
-            <span class="field-label">Type it again</span>
-            <input class="input" type="password" name="p2" autocomplete="new-password" required>
-          </label>
-          <div class="form-error" role="alert"></div>
-          <div class="dialog-actions">
-            <button class="btn btn-text" type="button" data-cancel>Cancel</button>
-            <span class="spacer"></span>
-            <button class="btn btn-primary" type="submit">Change passphrase</button>
-          </div>
-        </form>`;
-      const form = el.querySelector('form');
-      const err = el.querySelector('.form-error');
-      el.querySelector('[data-cancel]').addEventListener('click', () => close(false));
-      form.addEventListener('submit', async e => {
-        e.preventDefault();
-        err.textContent = '';
-        const problem = passphraseProblem(form.p1.value, form.p2.value);
-        if (!form.p.value) { err.textContent = 'Enter your current passphrase.'; return; }
-        if (problem) { err.textContent = problem; return; }
-        try {
-          await busy(form.querySelector('[type=submit]'), 'Encrypting…', () => S.changePassphrase(form.p.value, form.p1.value));
-          close(true);
-        } catch (ex) {
-          err.textContent = ex instanceof WrongSecretError ? "That isn't your current passphrase." : (ex.message || 'Something went wrong.');
-          if (ex instanceof WrongSecretError) form.p.select();
-        }
-      });
-    },
-  });
-}
-
 /* ---------- Sync isn't connected yet ---------- */
 
 export function openUnconfiguredDialog() {
   return openDialog({
     label: "Sync isn't set up yet",
-    render(el, close) {
+    render(el) {
       el.innerHTML = `
         ${BLOSSOM}
         <h2>Sync isn't set up yet</h2>
         <p>Sign-in needs a Firebase project to be connected to this site. Follow the steps in <strong>SETUP.md</strong> in the repository, then paste the config into <strong>assets/js/config.js</strong>.</p>
-        <p>Until then, the tools can keep your data on this device only, encrypted in this browser.</p>
-        <div class="dialog-actions">
-          <button class="btn btn-primary" type="button" data-local>Use on this device</button>
-        </div>`;
-      el.querySelector('[data-local]').addEventListener('click', async () => { await S.useLocally(); close(true); });
-    },
-  });
-}
-
-/* ---------- Device-only data: what it means ---------- */
-
-export function openLocalDialog() {
-  return openDialog({
-    label: 'On this device only',
-    render(el) {
-      el.innerHTML = `
-        ${BLOSSOM}
-        <h2>On this device only</h2>
-        <p>What you save is encrypted and kept in this browser. It isn't sent anywhere, so it won't be on your other devices, and clearing this site's data in the browser erases it.</p>
-        <p>Make a backup now and then (Backup &amp; restore), or sign in: everything here moves into your account and syncs, encrypted.</p>`;
+        <p>Everything else on the site works without it.</p>`;
     },
   });
 }

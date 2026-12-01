@@ -343,7 +343,6 @@ svg { display: block; }
 .sync-dot[data-state="syncing"], .sync-dot[data-state="pending"] { background: var(--sun); }
 .sync-dot[data-state="offline"] { background: var(--text-muted); }
 .sync-dot[data-state="error"] { background: var(--danger); }
-.sync-dot[data-state="local"] { background: var(--text-muted); }
 
 /* ---------- Menu (account dropdown) ---------- */
 
@@ -912,20 +911,8 @@ a.card:hover {
   font-weight: var(--display-weight);
   white-space: nowrap;
 }
-/* the page name gives way (…) before the home mark does */
-.crumbs .brand { flex: none; }
-.crumb { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 480px) {
   .crumbs .brand-name { display: none; }
-}
-@media (max-width: 360px) {
-  .crumb-sep { display: none; }
-  .crumbs { gap: 8px; }
-  /* (after the phone tab bar rules below in weight, so these win) */
-  body .toolbar > .tabs { padding: 4px 3px; }
-  /* a longer name ("Compress") may take a little room from shorter ones */
-  body .toolbar > .tabs a { min-width: min-content; }
-  body .toolbar > .tabs .tab-label { font-size: .6rem; letter-spacing: -.02em; max-width: none; }
 }
 
 .btn-sm { min-height: 32px; padding: 4px 12px; font-size: .82rem; }
@@ -1216,7 +1203,7 @@ body.has-highlights .hero .lede { display: none; }
   .toolbar:has(> .tabs) { position: static; margin: 0; }
   /* the add button floats above the tab bar, at the right */
   .toolbar > .add-btn {
-    position: fixed; z-index: 41; right: 16px; bottom: calc(86px + env(safe-area-inset-bottom));
+    position: fixed; z-index: 41; right: 16px; bottom: calc(82px + env(safe-area-inset-bottom));
     width: 54px; height: 54px; box-shadow: 0 10px 24px -8px rgb(var(--shadow-color) / .5);
   }
   .toolbar > .add-btn svg { width: 24px; height: 24px; }
@@ -1226,18 +1213,14 @@ body.has-highlights .hero .lede { display: none; }
     background: color-mix(in oklab, var(--surface) 78%, transparent);
     box-shadow: inset 0 1px 0 rgb(255 255 255 / .5), 0 10px 30px -10px rgb(var(--shadow-color) / .45);
   }
-  /* icon with a small name under it: each tab is a big, evenly spaced target */
-  .toolbar > .tabs a { min-height: 52px; border-radius: 17px; grid-auto-flow: row; align-content: center; gap: 3px; }
-  .toolbar > .tabs a svg { width: 21px; height: 21px; }
-  .toolbar > .tabs .tab-label {
-    position: static; width: auto; height: auto; clip: auto; max-width: calc(100% - 4px);
-    overflow: hidden; text-overflow: ellipsis; font-size: .66rem; font-weight: 600; line-height: 1.1;
-  }
-  body:has(.toolbar > .tabs) .page { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
+  /* icons only: each tab is a big, evenly spaced target (the name is read out, and shown on hover) */
+  .toolbar > .tabs a { min-height: 48px; border-radius: 17px; }
+  .toolbar > .tabs a svg { width: 23px; height: 23px; }
+  body:has(.toolbar > .tabs) .page { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
   .toolbar:has(> .tabs) + * { margin-top: 18px; }
   body:has(.toolbar > .add-btn) .page { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
   .topbar-actions > .is-moved svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
-  body:has(.toolbar > .tabs) .toast, body:has(.toolbar > .tabs) .toast[popover] { bottom: calc(94px + env(safe-area-inset-bottom)); }
+  body:has(.toolbar > .tabs) .toast, body:has(.toolbar > .tabs) .toast[popover] { bottom: calc(90px + env(safe-area-inset-bottom)); }
 }
 
 /* Phones: fewer round buttons in the top bar. Light/dark is in Appearance
@@ -1245,7 +1228,6 @@ body.has-highlights .hero .lede { display: none; }
 @media (max-width: 560px) {
   #theme-toggle { display: none; }
 }
-.account-slot .btn { white-space: nowrap; }
 
 /* An entry you jumped to from search or the hub glows for a moment */
 .is-found { animation: ras-found 2.6s ease-out; border-radius: var(--radius-sm); }

@@ -6,12 +6,7 @@ import { openStore } from '../../assets/js/core/store.js';
 import { toast, reveal } from '../../assets/js/ui/dom.js';
 import * as M from './model.js';
 import * as V from './views.js';
-import * as Dialogs from './dialogs.js';
-import * as Settings from './settings.js';
-import * as Catalogue from './catalogue.js';
-import { useStore } from './common.js';
-
-const D = { ...Dialogs, ...Settings, ...Catalogue, useStore };
+import * as D from './dialogs.js';
 
 const main = document.getElementById('inventory');
 const tabs = document.querySelector('.tabs');

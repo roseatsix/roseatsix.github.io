@@ -3,7 +3,7 @@
    events through data-act / data-form attributes.
    ========================================================== */
 
-import { esc, localChoice } from '../../assets/js/ui/dom.js';
+import { esc } from '../../assets/js/ui/dom.js';
 import * as M from './model.js';
 import { holidaysOn, holidaysFor } from './holidays.js';
 import { renderFieldInputs, renderFieldSummary, fieldsText } from './fields.js';
@@ -19,7 +19,7 @@ export const ICONS = {
   cal: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>',
   note: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h9l3 3v13H6z"/><path d="M9 11h6M9 14.5h4"/></svg>',
   clock: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4.5l3 1.5"/></svg>',
-  gear: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>',
+  gear: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4 18 18M6 18l1.6-1.6M16.4 7.6 18 6"/></svg>',
   search: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>',
   pen: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19h3.5L18.5 9a2.1 2.1 0 0 0-3-3L5.5 16z"/></svg>',
 };
@@ -104,7 +104,7 @@ function logEntry(e) {
 export function renderGate(st) {
   const copy = {
     signedOut: ['Your journal is private', 'Sign in with Google to start. Everything is encrypted on your device before it syncs.', 'Sign in'],
-    unconfigured: ['Use it on this device', "Sign-in isn't connected on this copy of the site, but your data can stay on this device.", null],
+    unconfigured: ["Sync isn't set up", 'The journal needs sign-in to be connected first.', null],
     needsSetup: ['Set up your vault', 'Choose a passphrase to encrypt your journal.', 'Set up vault'],
     locked: ['Unlock your journal', 'Enter your passphrase to open your journal on this device.', 'Unlock'],
     denied: ["Can't open your data", 'The database refused access for this account.', null],
@@ -117,7 +117,7 @@ export function renderGate(st) {
       <svg class="gate-blossom" aria-hidden="true"><use href="#blossom"/></svg>
       <h1>${esc(title)}</h1>
       <p>${esc(text)}</p>
-      ${action ? `<button class="btn btn-primary" type="button" data-act="gate">${esc(action)}</button>` : ''}${localChoice(st)}
+      ${action ? `<button class="btn btn-primary" type="button" data-act="gate">${esc(action)}</button>` : ''}
     </div>`;
 }
 

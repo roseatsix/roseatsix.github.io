@@ -39,11 +39,6 @@ The rules give every signed-in account its own space (`users/{their id}`)
 and block access to anyone else's. They also cap item sizes, so strangers
 can't use your project as free file storage.
 
-**When `firestore.rules` changes, publish it again** the same way. The site
-doesn't need the newest rules to work, but they're what protects your data.
-(For example, the rules now let the encryption keys document be written
-once; after that, only the passphrase's sealed copy can change.)
-
 ## 4. Optional hardening
 
 - **Google Cloud console → APIs & Services → Credentials → Browser key** →
