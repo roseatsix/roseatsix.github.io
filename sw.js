@@ -111,6 +111,7 @@ const SHELL = /* BUILD:SHELL */ [
   '/tools/lyrics/dict.js',
   '/tools/lyrics/',
   '/tools/lyrics/index.html',
+  '/tools/lyrics/kana.js',
   '/tools/lyrics/lyrics.css',
   '/tools/split/app.js',
   '/tools/split/',

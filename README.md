@@ -33,7 +33,7 @@ sign-in and end-to-end encrypted, item-level sync across devices.
 - `tools/generate/`: Generate from DOCX (templates with `{{placeholders}}`, form, formulas, history)
 - `tools/inbox/`: Inbox (paste, photo, Android share target; sort into task, log or wishlist)
 - `tools/learn/`: Learn (case studies of how this site works, through its real code)
-- `tools/lyrics/`: Lyrics (Japanese from your songs: furigana, tap a word for meanings and kanji, kanji ranked by your songs, saved words and practice)
+- `tools/lyrics/`: Lyrics (Japanese from your songs: hiragana and katakana with romaji that fades as you learn them, furigana, tap a word for meanings and kanji, kanji ranked by your songs, saved words and practice)
 - `tools/<name>/`: each further tool gets its own folder
 - `scripts/build.mjs`: writes the offline file list into `sw.js` and the security policy into every page
 - `tests/`: `npm test` (no dependencies; Node 22). Runs on every push and before each deploy
@@ -234,3 +234,13 @@ spelling so a lookup loads one. The dictionaries (~27 MB) are cached when
 the tool is first opened, not for every visitor. Furigana goes on the kanji
 only (`furigana()` lines kana up as anchors). "New only" hides readings for
 kanji you've marked as known. Practice has no schedule.
+
+Kana (`kana.js`, pure, tested): hiragana and katakana charts (basic, ゛/゜,
+combinations, katakana's sounds for foreign words, small っ and ー), each
+kana's count in your songs, and practice: see a kana, pick its sound from
+four (look-alikes such as シ/ツ are asked against each other). A round asks
+the kana you're learning, a few new ones (the basic chart first, the most
+used in your songs first) and some known ones. Right in 3 rounds in a row →
+known; a miss puts it back to learning. The "Romaji" reading mode shows
+romaji over the kana you don't know yet (and in the kanji readings), so it
+fades as you learn. Stored in `known.kana` / `known.kanaStreak`.
