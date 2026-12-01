@@ -22,7 +22,10 @@
 .ly-head p { margin: 2px 0 0; color: var(--text-muted); }
 .ly-head .icon-btn { flex: none; text-decoration: none; }
 .ly-head .icon-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.ly-modes { align-self: start; }
+.ly-modes { align-self: start; grid-template-columns: repeat(4, auto); }
+.ly-modes button { padding: 0 12px; }
+@media (max-width: 420px) { .ly-modes { align-self: stretch; grid-template-columns: repeat(4, 1fr); } .ly-modes button { padding: 0 4px; font-size: .84rem; } }
+body.ly-no-add .toolbar > .add-btn { display: none; }
 .ly-text { padding: 20px 18px; font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", system-ui, sans-serif; font-size: 1.22rem; line-height: 2.5; }
 @media (min-width: 720px) { .ly-text { padding: 28px 36px; font-size: 1.32rem; } }
 .ly-line { min-height: 1.2em; }
@@ -89,9 +92,82 @@
 .ly-kb-mean { font-weight: 600; }
 .ly-kb-read { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: .9rem; color: var(--text-muted); }
 .ly-kb-tags { font-size: .76rem; color: var(--text-muted); }
-.ly-kb-known { grid-column: 2; justify-self: start; }
+
 .ly-uses { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .ly-uses li { display: grid; }
 .ly-uses a { color: var(--text); text-decoration: none; font-size: 1.05rem; }
 .ly-uses mark { background: var(--flower-soft); color: inherit; border-radius: 3px; padding: 0 1px; }
 .ly-lyrics-in { font-family: "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; line-height: 1.7; }
+
+/* romaji over kana you don't know yet */
+.ly-text ruby.ly-ro rt { font-family: var(--font-body); font-size: .44em; letter-spacing: 0; color: var(--flower-deep); font-weight: 600; }
+
+/* kana */
+.ly-kana-sum { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ly-kana-sum p { margin: 0; }
+.ly-kana-big { font-family: var(--font-display); font-variation-settings: var(--display-var); font-weight: var(--display-weight); font-size: 2rem; line-height: 1.1; }
+.ly-kana-big span { font-size: 1rem; color: var(--text-muted); }
+.ly-kana-next p { margin: 0 0 6px; }
+.ly-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ly-chip {
+  display: inline-flex; align-items: baseline; gap: 5px; padding: 4px 11px; border: 1px solid var(--border); border-radius: 999px;
+  background: var(--surface); color: var(--text); font: inherit; font-size: 1.15rem; cursor: pointer;
+}
+.ly-chip span { font-size: .72rem; font-weight: 800; color: var(--flower-deep); }
+.ly-kana-sec h3 { margin: 6px 0 8px; font-family: var(--font-body); font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); }
+.ly-kana { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-width: 560px; }
+.ly-kana.cols-5 { grid-template-columns: repeat(5, 1fr); }
+.ly-kana.cols-4 { grid-template-columns: repeat(4, 1fr); max-width: 450px; }
+.ly-kana.cols-3 { grid-template-columns: repeat(3, 1fr); max-width: 340px; }
+.ly-kana-c {
+  position: relative; display: grid; justify-items: center; gap: 0; width: 100%; padding: 8px 2px 6px; border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--surface); color: var(--text); font: inherit; cursor: pointer;
+}
+.ly-kana-c:hover { border-color: color-mix(in oklab, var(--flower) 45%, var(--border)); }
+.ly-kana-ch { font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", system-ui, sans-serif; font-size: 1.6rem; line-height: 1.2; }
+.ly-kana-r { font-size: .74rem; color: var(--text-muted); }
+.ly-kana-n { position: absolute; top: 3px; right: 5px; font-size: .62rem; font-weight: 800; color: var(--flower-deep); }
+.ly-kana-dots { font-size: .5rem; letter-spacing: 1px; color: var(--flower-deep); line-height: 1; margin-top: 2px; }
+.ly-kana-c.is-learning { border-color: color-mix(in oklab, var(--flower) 40%, var(--border)); }
+.ly-kana-c.is-known { background: var(--leaf-soft); border-color: transparent; }
+.ly-kana-c.is-known .ly-kana-n { color: var(--leaf-deep); }
+.ly-kana .is-gap { visibility: hidden; }
+.ly-kana-head { display: flex; align-items: center; gap: 18px; margin-right: 40px; }
+.ly-kana-head > span:last-child { display: grid; }
+.ly-kana-hero { font-family: "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; font-size: 4.2rem; line-height: 1.1; }
+.ly-kana-hero-r { font-size: 1.6rem; font-weight: 700; color: var(--flower-deep); }
+
+/* kana practice */
+.ly-kana-card .ly-card-w { font-family: "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; font-size: clamp(3.6rem, 18vw, 5rem); font-weight: 500; }
+.ly-fb { margin: 0; font-size: 1.05rem; }
+.ly-fb.is-right { color: var(--leaf-deep); font-weight: 700; }
+.ly-fb.is-wrong { color: var(--text); }
+.ly-picks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: min(520px, 100%); }
+.ly-pick { position: relative; justify-content: center; min-height: 52px; font-size: 1.15rem; font-weight: 700; }
+.ly-pick kbd { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font: inherit; font-size: .68rem; font-weight: 700; color: var(--text-muted); opacity: .7; }
+@media (hover: none) { .ly-pick kbd { display: none; } }
+.ly-pick:disabled { opacity: 1; cursor: default; }
+.ly-pick.is-right { background: var(--leaf-soft); border-color: var(--leaf); color: var(--leaf-deep); }
+.ly-pick.is-wrong { background: var(--flower-soft); border-color: var(--flower); color: var(--flower-deep); }
+.ly-learned { font-size: 1.4rem; letter-spacing: .1em; }
+
+/* stroke order */
+.so { margin: 4px 0 12px; }
+.so-main { position: relative; display: flex; justify-content: center; gap: 8px; padding: 6px 0; }
+.so-big { width: min(200px, 44vw); aspect-ratio: 1; border-radius: var(--radius); background:
+  linear-gradient(var(--border), var(--border)) center / 100% 1px no-repeat,
+  linear-gradient(var(--border), var(--border)) center / 1px 100% no-repeat, var(--surface); border: 1px solid var(--border); }
+.so-big path, .so-step path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.so-big .so-ghost path { stroke: color-mix(in oklab, var(--text) 10%, transparent); stroke-width: 3; }
+.so-big .so-ink path { stroke: var(--text); stroke-width: 3.4; }
+.so-big .so-num text { font: 700 7.5px var(--font-body); fill: var(--flower-deep); }
+.so-play { position: absolute; right: 0; bottom: 6px; }
+.so-play svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.so-count { text-align: center; margin: 2px 0 8px; }
+.so-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; }
+.so-step { width: 46px; height: 46px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); display: block; }
+.so-step .so-ghost path { stroke: color-mix(in oklab, var(--text) 9%, transparent); stroke-width: 4; }
+.so-step .so-done path { stroke: var(--text); stroke-width: 4.5; }
+.so-step .so-now { stroke: var(--flower); stroke-width: 6; }
+.ly-kb-so { grid-column: 2; justify-self: start; display: inline-flex; gap: 6px; }
+.ly-kb .so { grid-column: 1 / -1; }

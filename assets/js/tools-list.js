@@ -21,7 +21,7 @@ export const TOOLS = [
     href: 'tools/inbox/', icon: 'inbox', status: 'ready' },
   { group: 'everyday', name: 'Home inventory', desc: 'What you own, where it lives.',
     href: 'tools/inventory/', icon: 'home', status: 'ready' },
-  { group: 'learning', name: 'Lyrics', desc: 'Japanese from the songs you love: furigana, meanings and the kanji they use.',
+  { group: 'learning', name: 'Lyrics', desc: 'Japanese from the songs you love: kana, furigana, meanings and the kanji they use.',
     href: 'tools/lyrics/', icon: 'music', status: 'ready' },
   { group: 'learning', name: 'Learn to code', desc: 'Case studies of how this site works, through its own code.',
     href: 'tools/learn/', icon: 'learn', status: 'ready' },
