@@ -20,12 +20,15 @@ concurrency:
   group: pages
   cancel-in-progress: false
 
+# Two jobs: the deploy starts only once the upload is fully registered
+# (in one job it could look for it too soon). The upload is named per
+# attempt, so "Re-run all jobs" doesn't find the first attempt's too;
+# "Re-run failed jobs" deploys the upload the build job made.
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      artifact: github-pages-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v4
 
@@ -83,5 +86,16 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .
+          name: github-pages-${{ github.run_attempt }}
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: ${{ needs.build.outputs.artifact }}
