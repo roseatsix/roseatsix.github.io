@@ -244,3 +244,11 @@ used in your songs first) and some known ones. Right in 3 rounds in a row →
 known; a miss puts it back to learning. The "Romaji" reading mode shows
 romaji over the kana you don't know yet (and in the kanji readings), so it
 fades as you learn. Stored in `known.kana` / `known.kanaStreak`.
+
+Stroke order (`strokes.js`): KanjiVG (CC BY-SA 3.0, credited in the footer
+and `assets/vendor/LICENSE-kanjivg.txt`), built by
+`scripts/ja/build-strokes.py` into `assets/vendor/ja/strokes/` (16 files by
+code point, ~3.3 MB in all; only the stroke paths and number positions of
+~3,100 common kanji and all kana). The kanji sheet and kana sheet draw the
+strokes in order, with numbers, a replay button and each step in a row; a
+word's sheet has a Stroke order button per kanji.

@@ -22,6 +22,7 @@ import { openStore } from '../../assets/js/core/store.js';
 import { openDialog, esc, toast, busy } from '../../assets/js/ui/dom.js';
 import * as D from './dict.js';
 import * as K from './kana.js';
+import { mountStrokes } from './strokes.js';
 
 const main = document.getElementById('lyrics');
 const tabs = document.querySelector('.tabs');
@@ -216,6 +217,7 @@ function openKanaSheet(k) {
         el.innerHTML = `
           <div class="ly-kana-head"><span class="ly-kana-hero" lang="ja">${esc(k)}</span>
             <span><span class="ly-kana-hero-r">${esc(r)}</span>${other !== k ? `<span class="hint" lang="ja">${K.scriptOf(k) === 'kata' ? 'hiragana' : 'katakana'}: ${esc(other)}</span>` : ''}</span></div>
+          <div class="so" data-so-kana></div>
           ${note ? `<p>${esc(note)}</p>` : ''}
           ${looks.length ? `<p class="hint" lang="ja">Easy to mix up with ${looks.map(l => `<strong>${esc(l)}</strong> ${esc(K.romajiOf(l))}`).join(', ')}</p>` : ''}
           <p class="hint">${count ? `${count === 1 ? 'Once' : `${count} times`} in your songs` : 'Not in your songs yet'}${st && !known ? ` · right in ${st} of ${K.STREAK_TO_KNOW} rounds in a row` : ''}</p>
@@ -223,13 +225,17 @@ function openKanaSheet(k) {
           <div class="dialog-actions"><button type="button" class="btn ${known ? 'btn-primary' : 'btn-ghost'}" data-kana-known aria-pressed="${known}">${known ? 'Known' : 'I know it'}</button></div>`;
       };
       draw();
+      mountStrokes(el.querySelector('[data-so-kana]'), k);
       el.addEventListener('click', async e => {
         if (e.target.closest('a[href^="#/song/"]')) return el.closest('dialog').close();
-        if (!e.target.closest('[data-kana-known]')) return;
+        const b = e.target.closest('[data-kana-known]');
+        if (!b) return;
         const kana = { ...knownKana() }, streak = { ...kanaStreak() };
         if (kana[k]) { delete kana[k]; delete streak[k]; } else kana[k] = true;
         await saveKana(kana, streak);
-        draw();
+        b.textContent = kana[k] ? 'Known' : 'I know it';
+        b.classList.toggle('btn-primary', !!kana[k]); b.classList.toggle('btn-ghost', !kana[k]);
+        b.setAttribute('aria-pressed', String(!!kana[k]));
       });
     },
   }).then(() => { if (ui.view === 'kana') render(); });
@@ -399,7 +405,11 @@ function kanjiBlock(ch, info, known) {
       <span class="ly-kb-read" lang="ja">${info.kun.length ? `<span>訓 ${esc(info.kun.slice(0, 3).join('、'))}</span>` : ''}${info.on.length ? `<span>音 ${esc(info.on.slice(0, 3).join('、'))}</span>` : ''}</span>
       ${tags.length ? `<span class="ly-kb-tags">${esc(tags.join(' · '))}</span>` : ''}
     </span>
-    <button type="button" class="btn btn-sm ${known ? 'btn-primary' : 'btn-ghost'} ly-kb-known" data-known="${esc(ch)}" aria-pressed="${!!known}">${known ? 'Known' : 'I know it'}</button>
+    <span class="ly-kb-so">
+      <button type="button" class="btn btn-sm ${known ? 'btn-primary' : 'btn-ghost'} ly-kb-known" data-known="${esc(ch)}" aria-pressed="${!!known}">${known ? 'Known' : 'I know it'}</button>
+      <button type="button" class="btn btn-sm btn-ghost" data-so="${esc(ch)}" aria-expanded="false">Stroke order</button>
+    </span>
+    <div class="so" data-so-box="${esc(ch)}" hidden></div>
   </li>`;
 }
 
@@ -409,6 +419,19 @@ async function toggleKnown(ch) {
   if (k[ch]) delete k[ch]; else k[ch] = true;
   await save('known', { ...cur, kanji: k });
   return !!k[ch];
+}
+
+/** Show or hide a kanji's stroke order under its block. */
+async function toggleStrokes(btn) {
+  const box = btn.closest('.ly-kb').querySelector('[data-so-box]');
+  const open = box.hidden;
+  box.hidden = !open;
+  btn.setAttribute('aria-expanded', String(open));
+  if (open && !box.dataset.ready) {
+    box.dataset.ready = '1';
+    box.innerHTML = '<p class="hint">Loading…</p>';
+    if (!(await mountStrokes(box, btn.dataset.so)) && !box.innerHTML) box.innerHTML = '<p class="hint">No stroke order for this one.</p>';
+  }
 }
 
 function openWordSheet(t, lineText, song) {
@@ -439,6 +462,8 @@ function openWordSheet(t, lineText, song) {
           ${chars.length ? `<h3>Kanji</h3><ul class="ly-kbs">${chars.map((c, i) => kanjiBlock(c, infos[i], known[c])).join('')}</ul>` : ''}
           <div class="dialog-actions"><button class="btn ${saved() ? 'btn-ghost' : 'btn-primary'}" type="button" data-save>${ICON.star}${saved() ? 'Saved' : 'Save word'}</button></div>`;
         body.addEventListener('click', async e => {
+          const so = e.target.closest('[data-so]');
+          if (so) return toggleStrokes(so);
           const kb = e.target.closest('[data-known]');
           if (kb) {
             const now = await toggleKnown(kb.dataset.known);
@@ -474,9 +499,13 @@ function openKanjiSheet(ch) {
         const body = el.querySelector('[data-body]');
         body.innerHTML = `
           <ul class="ly-kbs ly-kbs-big">${kanjiBlock(ch, info, knownKanji()[ch])}</ul>
-          ${counts ? `<p class="hint">${counts.count} times in ${counts.songs.size} ${counts.songs.size === 1 ? 'song' : 'songs'}</p>` : ''}
+          ${counts ? `<p class="hint">${counts.count === 1 ? 'Once' : `${counts.count} times`} in ${counts.songs.size} ${counts.songs.size === 1 ? 'song' : 'songs'}</p>` : ''}
           ${lines.length ? `<h3>In your songs</h3><ul class="ly-uses" lang="ja">${lines.map(x => `<li><a href="#/song/${x.s.id}">${esc(x.l).split(esc(ch)).join(`<mark>${esc(ch)}</mark>`)}</a><span class="hint" lang="ja">${esc(x.s.title || '')}</span></li>`).join('')}</ul>` : ''}`;
+        const so = body.querySelector('[data-so]');
+        if (so) toggleStrokes(so);
         body.addEventListener('click', async e => {
+          const sb = e.target.closest('[data-so]');
+          if (sb) return toggleStrokes(sb);
           const kb = e.target.closest('[data-known]');
           if (!kb) return;
           const now = await toggleKnown(ch);

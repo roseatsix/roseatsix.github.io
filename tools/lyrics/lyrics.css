@@ -92,7 +92,7 @@ body.ly-no-add .toolbar > .add-btn { display: none; }
 .ly-kb-mean { font-weight: 600; }
 .ly-kb-read { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: .9rem; color: var(--text-muted); }
 .ly-kb-tags { font-size: .76rem; color: var(--text-muted); }
-.ly-kb-known { grid-column: 2; justify-self: start; }
+
 .ly-uses { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .ly-uses li { display: grid; }
 .ly-uses a { color: var(--text); text-decoration: none; font-size: 1.05rem; }
@@ -150,3 +150,24 @@ body.ly-no-add .toolbar > .add-btn { display: none; }
 .ly-pick.is-right { background: var(--leaf-soft); border-color: var(--leaf); color: var(--leaf-deep); }
 .ly-pick.is-wrong { background: var(--flower-soft); border-color: var(--flower); color: var(--flower-deep); }
 .ly-learned { font-size: 1.4rem; letter-spacing: .1em; }
+
+/* stroke order */
+.so { margin: 4px 0 12px; }
+.so-main { position: relative; display: flex; justify-content: center; gap: 8px; padding: 6px 0; }
+.so-big { width: min(200px, 44vw); aspect-ratio: 1; border-radius: var(--radius); background:
+  linear-gradient(var(--border), var(--border)) center / 100% 1px no-repeat,
+  linear-gradient(var(--border), var(--border)) center / 1px 100% no-repeat, var(--surface); border: 1px solid var(--border); }
+.so-big path, .so-step path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.so-big .so-ghost path { stroke: color-mix(in oklab, var(--text) 10%, transparent); stroke-width: 3; }
+.so-big .so-ink path { stroke: var(--text); stroke-width: 3.4; }
+.so-big .so-num text { font: 700 7.5px var(--font-body); fill: var(--flower-deep); }
+.so-play { position: absolute; right: 0; bottom: 6px; }
+.so-play svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.so-count { text-align: center; margin: 2px 0 8px; }
+.so-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; }
+.so-step { width: 46px; height: 46px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); display: block; }
+.so-step .so-ghost path { stroke: color-mix(in oklab, var(--text) 9%, transparent); stroke-width: 4; }
+.so-step .so-done path { stroke: var(--text); stroke-width: 4.5; }
+.so-step .so-now { stroke: var(--flower); stroke-width: 6; }
+.ly-kb-so { grid-column: 2; justify-self: start; display: inline-flex; gap: 6px; }
+.ly-kb .so { grid-column: 1 / -1; }

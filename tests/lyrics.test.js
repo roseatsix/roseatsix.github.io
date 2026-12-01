@@ -85,3 +85,14 @@ test('practice: four different answers, including the look-alikes', () => {
   }
   assert.ok(K.choices('シ').includes('tsu'), 'シ is asked against ツ');
 });
+
+test('stroke order is in the file the page looks in, strokes in order', async () => {
+  const { shardOf } = await import('../tools/lyrics/strokes.js');
+  for (const [ch, n] of [['夢', 13], ['輝', 15], ['シ', 3], ['あ', 3]]) {
+    const file = new URL(`../assets/vendor/ja/strokes/${String(shardOf(ch)).padStart(2, '0')}.json`, import.meta.url);
+    const [paths, nums] = JSON.parse(readFileSync(file, 'utf8'))[ch];
+    assert.equal(paths.length, n, `${ch} has ${n} strokes`);
+    assert.equal(nums.length, n);
+    assert.ok(paths.every(d => d.startsWith('M')));
+  }
+});
