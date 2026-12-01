@@ -1,0 +1,8 @@
+TOKO BUKU CERIA
+05-09-2026
+Buku Tulis A5             24.000
+  Disc. -3.000
+Pulpen Gel Biru           12.000
+Pensil 2B                  6.000
+Total                     39.000
+Debit BCA                 39.000

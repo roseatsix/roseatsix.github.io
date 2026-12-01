@@ -1,0 +1,9 @@
+RM PADANG SEDERHANA
+14 Nov 2026
+Nasi Rendang              28.000
+Ayam Pop                  25.000
+Es Teh Manis               6.000
+Sub Total                 59.000
+Pajak 10%                  5.900
+Pembulatan                   100
+Total Bayar               65.000

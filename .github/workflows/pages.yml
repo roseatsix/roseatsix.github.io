@@ -1,0 +1,101 @@
+# Publishes the site to GitHub Pages from the `public` branch:
+# runs the tests, inserts the Firebase config from the repository
+# variable FIREBASE_CONFIG (and, optionally, the App Check site key from
+# APPCHECK_SITE_KEY / APPCHECK_PROVIDER), then stamps the offline cache
+# versions and page security policies (scripts/build.mjs).
+# Variables: Settings → Secrets and variables → Actions → Variables.
+name: Deploy site
+
+on:
+  push:
+    branches: [public]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+# Two jobs: the deploy starts only once the upload is fully registered
+# (in one job it could look for it too soon). The upload is named per
+# attempt, so "Re-run all jobs" doesn't find the first attempt's too;
+# "Re-run failed jobs" deploys the upload the build job made.
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      artifact: github-pages-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Tests
+        run: node --test "tests/*.test.js"
+
+      - name: Insert Firebase config
+        env:
+          FIREBASE_CONFIG: ${{ vars.FIREBASE_CONFIG }}
+          APPCHECK_SITE_KEY: ${{ vars.APPCHECK_SITE_KEY }}
+          APPCHECK_PROVIDER: ${{ vars.APPCHECK_PROVIDER }}
+        run: |
+          node - <<'JS'
+          const fs = require('fs');
+          const raw = (process.env.FIREBASE_CONFIG || '').trim()
+            .replace(/^(?:const|let|var)\s+firebaseConfig\s*=\s*/, '').replace(/;\s*$/, '');
+          if (!raw) { console.error('::error::The FIREBASE_CONFIG repository variable is empty or missing.'); process.exit(1); }
+          let config;
+          try { config = Function('"use strict"; return (' + raw + ');')(); } catch (e) {
+            console.error('::error::FIREBASE_CONFIG is not a valid config object: ' + e.message); process.exit(1);
+          }
+          for (const k of ['apiKey', 'authDomain', 'projectId', 'appId']) {
+            if (typeof config?.[k] !== 'string' || !config[k]) { console.error('::error::FIREBASE_CONFIG is missing ' + k); process.exit(1); }
+          }
+          const file = 'assets/js/config.js';
+          const src = fs.readFileSync(file, 'utf8');
+          let out = src.replace(/export const firebaseConfig = null;/, 'export const firebaseConfig = ' + JSON.stringify(config, null, 2) + ';');
+          if (out === src) { console.error('::error::Could not find the placeholder in ' + file); process.exit(1); }
+          const siteKey = (process.env.APPCHECK_SITE_KEY || '').trim();
+          if (siteKey) {
+            const provider = (process.env.APPCHECK_PROVIDER || 'enterprise').trim().toLowerCase();
+            if (!['enterprise', 'v3'].includes(provider)) { console.error('::error::APPCHECK_PROVIDER must be "enterprise" or "v3"'); process.exit(1); }
+            const before = out;
+            out = out.replace(/export const appCheckConfig = null;/, 'export const appCheckConfig = ' + JSON.stringify({ provider, siteKey }) + ';');
+            if (out === before) { console.error('::error::Could not find the App Check placeholder in ' + file); process.exit(1); }
+            console.log('App Check on (' + provider + ')');
+          } else {
+            console.log('App Check off (no APPCHECK_SITE_KEY)');
+          }
+          fs.writeFileSync(file, out);
+          console.log('Inserted config for project ' + config.projectId);
+          JS
+
+      - name: Offline cache versions and security policies
+        run: node scripts/build.mjs --release
+
+      - name: Leave out repository-only files
+        run: rm -rf .git .github scripts tests package.json
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+          name: github-pages-${{ github.run_attempt }}
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: ${{ needs.build.outputs.artifact }}

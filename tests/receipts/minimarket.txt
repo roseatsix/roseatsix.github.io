@@ -1,0 +1,13 @@
+INDOMARET
+JL RAYA BOGOR KM 30
+NPWP 01.337.994.6-092.000
+1/11/26 09:15 2.0.1 0123/KASIR/01
+AQUA 600ML         2   4.000    8.000
+ROTI TAWAR SARI    1  17.500   17.500
+INDOMIE GORENG     5   3.100   15.500
+Total Item 8
+Total Belanja             41.000
+Tunai                     50.000
+Kembalian                  9.000
+PPN included               4.063
+Anda hemat                 1.500

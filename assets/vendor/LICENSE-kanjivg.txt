@@ -1,0 +1,9 @@
+Stroke order data in assets/vendor/ja/strokes/ is derived from KanjiVG
+(https://kanjivg.tagaini.net), copyright (C) 2009-2024 Ulrich Apel and
+contributors, licensed under the Creative Commons Attribution-Share Alike
+3.0 licence: https://creativecommons.org/licenses/by-sa/3.0/
+
+Changes: only the stroke paths (in order) and the positions of the stroke
+numbers are kept, for the kanji with a school grade, JLPT level or frequency
+rank in KANJIDIC2, and for hiragana and katakana. Built by
+scripts/ja/build-strokes.py. The derived data is under the same licence.

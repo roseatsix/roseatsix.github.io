@@ -1,0 +1,1238 @@
+/* ==========================================================
+   rose at six — shared styles
+
+   Colours: a palette sets only a few base values
+   (background, text, and three accents: flower, leaf, sun).
+   Every other shade is mixed from those, so custom colours
+   automatically look right in both light and dark mode.
+   Base values are set by assets/js/theme-boot.js; the ones
+   below are the fallback "Rose at six" palette.
+   ========================================================== */
+
+:root {
+  --bg-light: #F5EFE6;
+  --text-light: #3B302B;
+  --bg-dark: #1E1916;
+  --text-dark: #F0E7DD;
+  --flower-base: #C27A6E;
+  --leaf-base: #7F8E6B;
+  --sun-base: #C1914F;
+
+  /* light mode */
+  color-scheme: light;
+  --bg: var(--bg-light);
+  --text: var(--text-light);
+  --surface-lift: 58%;
+  --accent-lift: 0%;
+  --soft-amount: 22%;
+  --glow-amount: 30%;
+  --shadow-color: 30 20 10;
+  --shadow-strength: .12;
+
+  --radius-lg: 22px;
+  --radius: 16px;
+  --radius-sm: 11px;
+
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-body: "Nunito Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --display-weight: 500;
+  --display-var: "SOFT" 100;
+  --btn-radius: 999px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: var(--bg-dark);
+    --text: var(--text-dark);
+    --surface-lift: 5%;
+    --accent-lift: 22%;
+    --soft-amount: 24%;
+    --glow-amount: 22%;
+    --shadow-color: 0 0 0;
+    --shadow-strength: .45;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: var(--bg-dark);
+  --text: var(--text-dark);
+  --surface-lift: 5%;
+  --accent-lift: 22%;
+  --soft-amount: 24%;
+  --glow-amount: 22%;
+  --shadow-color: 0 0 0;
+  --shadow-strength: .45;
+}
+
+/* Derived tokens (recomputed for whichever mode is active) */
+:root, :root[data-theme] {
+  --surface: color-mix(in oklab, var(--bg), white var(--surface-lift));
+  --surface-hover: color-mix(in oklab, var(--bg), white calc(var(--surface-lift) + 5%));
+  --border: color-mix(in oklab, var(--bg), var(--text) 12%);
+  --text-muted: color-mix(in oklab, var(--text) 70%, var(--bg));
+
+  --flower: color-mix(in oklab, var(--flower-base), white var(--accent-lift));
+  --leaf: color-mix(in oklab, var(--leaf-base), white var(--accent-lift));
+  --sun: color-mix(in oklab, var(--sun-base), white var(--accent-lift));
+  --flower-soft: color-mix(in oklab, var(--flower) var(--soft-amount), var(--surface));
+  --leaf-soft: color-mix(in oklab, var(--leaf) var(--soft-amount), var(--surface));
+  --sun-soft: color-mix(in oklab, var(--sun) var(--soft-amount), var(--surface));
+  --flower-deep: color-mix(in oklab, var(--flower) 68%, var(--text));
+  --leaf-deep: color-mix(in oklab, var(--leaf) 68%, var(--text));
+  --sun-deep: color-mix(in oklab, var(--sun) 68%, var(--text));
+
+  --glow-1: color-mix(in oklab, var(--flower) var(--glow-amount), var(--bg));
+  --glow-2: color-mix(in oklab, var(--leaf) var(--glow-amount), var(--bg));
+  --glow-3: color-mix(in oklab, var(--sun) calc(var(--glow-amount) * .6), var(--bg));
+  --blossom-center: var(--sun);
+
+  --button-bg: color-mix(in oklab, var(--flower) 80%, var(--text));
+  --button-text: var(--bg-light);
+  --danger: color-mix(in oklab, #B4483C, var(--text) 10%);
+
+  --shadow: 0 1px 2px rgb(var(--shadow-color) / calc(var(--shadow-strength) * .4)),
+            0 6px 20px -8px rgb(var(--shadow-color) / var(--shadow-strength));
+  --shadow-hover: 0 2px 4px rgb(var(--shadow-color) / calc(var(--shadow-strength) * .5)),
+                  0 14px 32px -12px rgb(var(--shadow-color) / calc(var(--shadow-strength) * 1.6));
+}
+
+:root[data-theme="dark"] { --button-bg: var(--flower); --button-text: var(--bg-dark); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --button-bg: var(--flower); --button-text: var(--bg-dark); }
+}
+
+/* ---------- Base ---------- */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+[hidden] { display: none !important; }
+
+html { -webkit-text-size-adjust: 100%; overflow-x: clip; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--text);
+  background-color: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Soft glows: a fixed layer behind everything, so they stay in the
+   top-right and bottom-left corners of the screen while you scroll. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 70% 55% at 100% 0%, var(--glow-1), transparent 70%),
+    radial-gradient(ellipse 65% 50% at 0% 100%, var(--glow-2), transparent 70%),
+    radial-gradient(ellipse 45% 35% at 85% 100%, var(--glow-3), transparent 70%);
+}
+
+a { color: inherit; }
+svg { display: block; }
+
+:focus-visible {
+  outline: 2px solid var(--flower);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.page {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 20px 16px 40px;
+  /* Keeps the footer at the bottom of short pages */
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+.page > .footer { margin-top: auto; padding-top: 56px; }
+
+@media (min-width: 640px) {
+  .page { padding: 28px 32px 56px; }
+}
+
+/* ---------- Buttons ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: var(--btn-radius);
+  border: 1px solid transparent;
+  font: inherit;
+  font-size: .92rem;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color .2s, border-color .2s, transform .15s, opacity .2s;
+}
+
+.btn:active { transform: scale(.97); }
+.btn[disabled] { opacity: .55; cursor: not-allowed; transform: none; }
+
+.btn-primary { background: var(--button-bg); color: var(--button-text); }
+.btn-primary:hover:not([disabled]) { background: color-mix(in oklab, var(--button-bg), var(--text) 12%); }
+
+.btn-ghost { background: var(--surface); color: var(--text); border-color: var(--border); }
+.btn-ghost:hover:not([disabled]) { background: var(--surface-hover); }
+
+.btn-text {
+  min-height: 0;
+  padding: 4px 2px;
+  background: none;
+  color: var(--flower-deep);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.btn svg, .icon-btn svg, .chip svg, .menu-item svg {
+  fill: none; stroke: currentColor; stroke-width: 1.8;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.btn svg { width: 17px; height: 17px; }
+
+.icon-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px; height: 40px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  transition: background-color .2s, transform .15s;
+}
+.icon-btn:hover { background: var(--surface-hover); }
+.icon-btn:active { transform: scale(.94); }
+.icon-btn svg { width: 19px; height: 19px; }
+
+.spinner {
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  border: 2px solid color-mix(in oklab, currentColor 25%, transparent);
+  border-top-color: currentColor;
+  animation: spin .8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---------- Top bar ---------- */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  text-decoration: none;
+}
+
+.brand-mark { flex: none; width: 34px; height: 34px; }
+
+.brand-name {
+  font-family: var(--font-display);
+  font-variation-settings: var(--display-var);
+  font-size: 1.2rem;
+  font-weight: var(--display-weight);
+  letter-spacing: -.01em;
+  white-space: nowrap;
+}
+
+.topbar-actions { display: flex; align-items: center; gap: 8px; }
+
+/* The top bar stays put while scrolling (every page) */
+.topbar {
+  position: sticky; top: 0; z-index: 30;
+  margin: -20px -16px 0; padding: 12px 16px;
+}
+@media (min-width: 640px) { .topbar { margin: -28px -32px 0; padding: 16px 32px; } }
+.topbar::before {      /* full-width backdrop, shown once scrolled */
+  content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: calc(50% - 50vw); right: calc(50% - 50vw);
+  background: color-mix(in oklab, var(--bg) 82%, transparent);
+  -webkit-backdrop-filter: saturate(1.2) blur(12px);
+  backdrop-filter: saturate(1.2) blur(12px);
+  box-shadow: 0 1px 0 var(--border), 0 6px 18px -12px color-mix(in oklab, var(--text) 25%, transparent);
+  opacity: 0; transition: opacity .2s;
+}
+.topbar.is-scrolled::before { opacity: 1; }
+
+/* Show the icon of the mode you'd switch to */
+.i-moon { display: block; }
+.i-sun { display: none; }
+:root[data-theme="dark"] .i-moon { display: none; }
+:root[data-theme="dark"] .i-sun { display: block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .i-moon { display: none; }
+  :root:not([data-theme="light"]) .i-sun { display: block; }
+}
+
+.account-slot { position: relative; display: flex; }
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: .85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--text-muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.chip svg { width: 15px; height: 15px; }
+
+.avatar {
+  width: 100%; height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.avatar-initial {
+  display: grid;
+  place-items: center;
+  width: 100%; height: 100%;
+  border-radius: 50%;
+  background: var(--flower-soft);
+  color: var(--flower-deep);
+  font-weight: 800;
+  font-size: .95rem;
+}
+.icon-btn.has-avatar { padding: 3px; }
+
+.sync-dot {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--bg);
+  background: var(--leaf);
+}
+.sync-dot[data-state="syncing"], .sync-dot[data-state="pending"] { background: var(--sun); }
+.sync-dot[data-state="offline"] { background: var(--text-muted); }
+.sync-dot[data-state="error"] { background: var(--danger); }
+
+/* ---------- Menu (account dropdown) ---------- */
+
+.menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 20;
+  width: min(290px, calc(100vw - 32px));
+  padding: 8px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-hover);
+}
+.menu[hidden] { display: none; }
+
+.menu-head { padding: 8px 10px 10px; border-bottom: 1px solid var(--border); margin-bottom: 6px; }
+.menu-name { margin: 0; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.menu-sub { margin: 2px 0 0; font-size: .85rem; color: var(--text-muted); overflow-wrap: anywhere; }
+
+.menu-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: .85rem;
+  color: var(--text-muted);
+}
+.menu-status .sync-dot { position: static; border: 0; width: 9px; height: 9px; }
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: .92rem;
+  text-align: left;
+  cursor: pointer;
+}
+.menu-item:hover { background: var(--flower-soft); }
+.menu-item svg { width: 17px; height: 17px; color: var(--text-muted); }
+
+.menu-note { margin: 4px 10px 8px; font-size: .85rem; color: var(--text-muted); }
+
+/* ---------- Dialogs ---------- */
+
+dialog.dialog {
+  width: min(460px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-hover);
+  overflow: auto;
+}
+dialog.dialog::backdrop {
+  background: color-mix(in oklab, var(--bg-dark) 45%, transparent);
+  backdrop-filter: blur(2px);
+}
+
+.dialog-inner { position: relative; padding: 26px 24px 22px; }
+@media (min-width: 520px) { .dialog-inner { padding: 30px 30px 26px; } }
+
+/* Phones: dialogs slide up as full-width sheets */
+@media (max-width: 519px) {
+  dialog.dialog, dialog.dialog.is-wide {
+    width: 100%;
+    max-width: 100%;
+    max-height: calc(100dvh - 24px);
+    margin: auto 0 0;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    border-bottom: 0;
+  }
+  .dialog-inner { padding: 22px 16px calc(18px + env(safe-area-inset-bottom)); }
+  .dialog-close { top: 10px; right: 10px; }
+}
+
+/* Close button: stays put while the dialog scrolls (see openDialog). */
+.dialog-closebar { position: sticky; top: 0; z-index: 5; height: 0; }
+.dialog-close {
+  position: absolute; top: 14px; right: 14px; width: 36px; height: 36px;
+  background: var(--surface);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--surface) 70%, transparent);
+}
+
+.dialog-blossom { width: 30px; height: 30px; color: var(--flower); margin-bottom: 10px; }
+
+.dialog h2 {
+  margin: 0 40px 6px 0;
+  font-family: var(--font-display);
+  font-variation-settings: var(--display-var);
+  font-weight: var(--display-weight);
+  font-size: 1.5rem;
+  line-height: 1.2;
+  letter-spacing: -.01em;
+}
+
+.dialog p { margin: 0 0 12px; color: var(--text-muted); font-size: .95rem; }
+.dialog p strong { color: var(--text); }
+
+.dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+.dialog-actions .spacer { flex: 1; }
+
+.dialog h3 {
+  margin: 22px 0 10px;
+  font-size: .8rem;
+  font-weight: 800;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* ---------- Forms ---------- */
+
+.field { display: block; margin-top: 14px; }
+.field-label { display: block; margin-bottom: 6px; font-size: .88rem; font-weight: 700; }
+
+.input {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid color-mix(in oklab, var(--border), var(--text) 10%);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+}
+.input:focus { outline: 2px solid var(--flower); outline-offset: 1px; border-color: transparent; }
+.input.mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: .04em; }
+
+.hint { margin-top: 6px; font-size: .82rem; color: var(--text-muted); }
+
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 16px;
+  font-size: .92rem;
+  cursor: pointer;
+}
+.check input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--button-bg); flex: none; }
+.check small { display: block; color: var(--text-muted); font-size: .82rem; }
+
+.form-error {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in oklab, var(--danger) 14%, var(--surface));
+  color: color-mix(in oklab, var(--danger), var(--text) 25%);
+  font-size: .88rem;
+  font-weight: 600;
+}
+.form-error:empty { display: none; }
+
+.code-box {
+  margin: 14px 0 0;
+  padding: 16px;
+  border-radius: var(--radius);
+  background: var(--sun-soft);
+  border: 1px dashed color-mix(in oklab, var(--sun), var(--surface) 30%);
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: .06em;
+  line-height: 1.7;
+  text-align: center;
+  word-spacing: .3em;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.code-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 10px; }
+
+.copyable {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.copyable code {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  font-size: .85rem;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Appearance panel ---------- */
+
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+.segmented button {
+  min-height: 36px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: .9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.segmented button[aria-pressed="true"],
+.segmented button[aria-checked="true"] {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+
+.themes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+.theme-card {
+  display: grid; gap: 2px; align-content: start; padding: 0 0 10px; overflow: hidden; text-align: left;
+  border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; cursor: pointer;
+}
+.theme-card[aria-pressed="true"] { outline: 2px solid var(--flower); outline-offset: 1px; }
+.theme-sample { display: flex; align-items: flex-end; justify-content: space-between; height: 62px; padding: 8px 10px; margin-bottom: 6px; background: var(--tc-bg); color: var(--tc-text); }
+.theme-aa { font-family: var(--tc-font); font-size: 1.9rem; line-height: 1; font-weight: 600; }
+.theme-rose .theme-aa { font-weight: 500; font-variation-settings: "SOFT" 100; }
+.theme-slate .theme-aa { font-weight: 750; letter-spacing: -.03em; }
+.theme-beacon .theme-aa { font-weight: 700; }
+.theme-dawn .theme-aa { font-weight: 750; }
+.theme-dots { display: flex; gap: 3px; }
+.theme-dots i { width: 9px; height: 9px; border-radius: 50%; }
+.theme-name { padding: 0 10px; font-weight: 800; font-size: .9rem; }
+.theme-note { padding: 0 10px; font-size: .74rem; line-height: 1.35; color: var(--text-muted); }
+@media (max-width: 420px) { .theme-note { display: none; } }
+
+.palettes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  gap: 8px;
+}
+
+.palette {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: .85rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.palette:hover { background: var(--surface-hover); }
+.palette[aria-pressed="true"] { outline: 2px solid var(--flower); outline-offset: 1px; }
+
+.palette-dots { display: flex; }
+.palette-dots span {
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  border: 2px solid var(--surface);
+}
+.palette-dots span + span { margin-left: -6px; }
+
+.colors {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 8px;
+}
+
+.color-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px 6px 6px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  font-size: .88rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.color-row input[type="color"] {
+  width: 34px; height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  cursor: pointer;
+}
+.color-row input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+.color-row input[type="color"]::-webkit-color-swatch { border: 1px solid var(--border); border-radius: 8px; }
+.color-row input[type="color"]::-moz-color-swatch { border: 1px solid var(--border); border-radius: 8px; }
+.color-row .hex { margin-left: auto; color: var(--text-muted); font-family: ui-monospace, Menlo, monospace; font-size: .78rem; }
+.color-row.is-custom .hex { color: var(--flower-deep); }
+
+/* ---------- Hero ---------- */
+
+.hero {
+  position: relative;
+  margin: 40px 0 36px;
+  padding: 32px 24px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+@media (min-width: 640px) {
+  .hero { margin: 52px 0 44px; padding: 44px 40px; }
+}
+
+.hero-text { position: relative; z-index: 1; }
+.hero-text .lede { max-width: 34ch; }
+
+.eyebrow {
+  margin: 0 0 6px;
+  font-size: .82rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--flower-deep);
+}
+
+.hero h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-variation-settings: var(--display-var);
+  font-weight: var(--display-weight);
+  font-size: clamp(2rem, 6vw, 3rem);
+  line-height: 1.1;
+  letter-spacing: -.02em;
+}
+
+.lede {
+  margin: 12px 0 0;
+  font-size: 1.05rem;
+  color: var(--text-muted);
+}
+
+.sprig {
+  position: absolute;
+  right: -18px;
+  bottom: -14px;
+  width: 200px;
+  height: auto;
+  opacity: .9;
+  pointer-events: none;
+}
+@media (min-width: 640px) { .sprig { width: 280px; right: 4px; bottom: -10px; } }
+@media (max-width: 520px) { .sprig { opacity: .45; } }
+
+.sprig .stem { fill: none; stroke: var(--leaf); stroke-width: 2.2; stroke-linecap: round; }
+.sprig .stem.thin { stroke-width: 1.7; }
+.sprig .leaf { fill: var(--leaf); opacity: .7; }
+.sprig .b1, .sprig .b3 { color: var(--flower); }
+.sprig .b2 { color: color-mix(in oklab, var(--flower) 45%, var(--surface)); }
+.sprig .b4 { color: var(--sun); }
+
+/* ---------- Tool groups ---------- */
+
+.group + .group { margin-top: 36px; }
+
+.group-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 14px;
+}
+.group-head svg { width: 16px; height: 16px; color: var(--accent); }
+
+.group-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-variation-settings: var(--display-var);
+  font-weight: var(--display-weight);
+  font-size: 1.3rem;
+  letter-spacing: -.01em;
+}
+
+.group-count { font-size: .8rem; font-weight: 600; color: var(--text-muted); }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 14px;
+}
+@media (max-width: 480px) { .grid { grid-template-columns: 1fr; gap: 10px; } }
+
+/* Wide screens: each group is a column, side by side in one row while they
+   fit (four on a laptop); more groups wrap onto a new row */
+@media (min-width: 900px) {
+  #tool-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 32px 24px; align-items: start; }
+  #tool-groups .group + .group { margin-top: 0; }
+  #tool-groups .grid { grid-template-columns: 1fr; }
+}
+/* Large screens: the tools list (only) reaches out towards the screen's
+   edges, while the greeting and search keep the page's width */
+@media (min-width: 1200px) {
+  #tool-groups { --wide: min(1680px, 100vw - 112px); width: var(--wide); margin-left: calc((100% - var(--wide)) / 2); }
+}
+
+/* Phones: each group is a row of small tiles, like a home screen;
+   the descriptions wait for the tool itself */
+@media (max-width: 560px) {
+  .group + .group { margin-top: 22px; }
+  .group-head { margin-bottom: 10px; }
+  .group-title { font-size: 1.1rem; }
+  #tool-groups .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  #tool-groups .card { flex-direction: column; align-items: center; gap: 8px; padding: 14px 6px 12px; text-align: center; }
+  #tool-groups .card-icon { width: 42px; height: 42px; }
+  #tool-groups .card-top { justify-content: center; margin: 0; }
+  #tool-groups .card-title { font-size: .84rem; font-weight: 700; line-height: 1.25; }
+  #tool-groups .card-desc { display: none; }
+  /* a badge becomes a small number on the tile's corner */
+  #tool-groups .card-badge { position: absolute; top: 6px; right: 6px; min-width: 20px; padding: 1px 6px; font-size: 0; text-align: center; }
+  #tool-groups .card-badge::after { content: attr(data-n); font-size: .7rem; letter-spacing: 0; }
+}
+
+.tone-flower { --accent: var(--flower); --accent-deep: var(--flower-deep); --accent-soft: var(--flower-soft); }
+.tone-leaf   { --accent: var(--leaf);   --accent-deep: var(--leaf-deep);   --accent-soft: var(--leaf-soft); }
+.tone-sun    { --accent: var(--sun);    --accent-deep: var(--sun-deep);    --accent-soft: var(--sun-soft); }
+
+.card {
+  position: relative;
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 18px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  text-decoration: none;
+  transition: transform .2s ease, box-shadow .2s ease, background-color .2s ease;
+}
+
+a.card:hover {
+  transform: translateY(-2px);
+  background: var(--surface-hover);
+  box-shadow: var(--shadow-hover);
+}
+
+.card-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px; height: 44px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+}
+.card-icon svg {
+  width: 22px; height: 22px;
+  fill: none; stroke: currentColor; stroke-width: 1.7;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+
+.card-body { min-width: 0; }
+
+.card-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 1px 0 2px;
+}
+
+.card-title { margin: 0; font-size: 1rem; font-weight: 700; line-height: 1.3; }
+
+.card-desc { margin: 0; font-size: .88rem; line-height: 1.45; color: var(--text-muted); }
+
+.card.is-soon { box-shadow: none; }
+.card.is-soon .card-icon { opacity: .75; }
+
+.tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+/* ---------- Toast ---------- */
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  z-index: 50;
+  max-width: calc(100vw - 32px);
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: .9rem;
+  font-weight: 600;
+  box-shadow: var(--shadow-hover);
+  transform: translate(-50%, 0);
+  transition: opacity .25s, transform .25s;
+}
+/* Shown as a popover so it sits above open dialogs */
+.toast[popover] { inset: auto; left: 50%; bottom: 20px; margin: 0; border: 0; overflow: visible; }
+.toast[hidden] { display: block !important; opacity: 0; transform: translate(-50%, 12px); pointer-events: none; }
+
+/* ---------- Footer ---------- */
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 56px;
+  font-size: .82rem;
+  color: var(--text-muted);
+}
+.footer-blossom { width: 16px; height: 16px; color: var(--flower); }
+.footer { flex-wrap: wrap; text-align: center; }
+.footer-note { flex-basis: 100%; font-size: .74rem; }
+.footer-note a { color: inherit; }
+/* App Check's reCAPTCHA badge would cover buttons on phones; Google allows
+   hiding it when the notice below is shown instead (hub footer). */
+.grecaptcha-badge { visibility: hidden; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation-duration: 0s !important; }
+}
+
+/* ---------- Tool pages: breadcrumb ---------- */
+
+.crumbs { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.crumb-sep { color: var(--text-muted); opacity: .6; }
+.crumb {
+  font-family: var(--font-display);
+  font-variation-settings: var(--display-var);
+  font-size: 1.2rem;
+  font-weight: var(--display-weight);
+  white-space: nowrap;
+}
+@media (max-width: 480px) {
+  .crumbs .brand-name { display: none; }
+}
+
+.btn-sm { min-height: 32px; padding: 4px 12px; font-size: .82rem; }
+
+/* ---------- Backup & restore ---------- */
+
+.segmented.b-format { grid-template-columns: repeat(2, 1fr); }
+.b-format + .hint { margin: 8px 2px 0; }
+.b-last { flex: 1 1 100%; order: 3; text-align: right; }
+.b-last:empty { display: none; }
+.b-file { cursor: pointer; }
+.b-summary {
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+.b-summary p { margin: 0 0 4px; color: var(--text); }
+.b-summary .dialog-actions { margin-top: 12px; }
+
+.tag.card-badge { color: var(--danger); background: color-mix(in oklab, var(--danger) 10%, var(--surface)); border-color: transparent; }
+
+/* iOS Safari gives date/time inputs a fixed minimum width that can
+   overflow narrow layouts; let them shrink like other fields. */
+input[type="date"], input[type="time"] {
+  min-width: 0;
+  max-width: 100%;
+  -webkit-appearance: none;
+  appearance: none;
+}
+input[type="date"]::-webkit-date-and-time-value,
+input[type="time"]::-webkit-date-and-time-value { text-align: left; }
+dialog.dialog { overflow-x: hidden; }
+
+.is-late { color: var(--danger) !important; }
+
+/* ---------- Hub: highlights of the day (in the hero) ---------- */
+
+.hero-text .lede { transition: opacity .2s; }
+body.has-highlights .hero .lede { display: none; }
+.highlights {
+  list-style: none; margin: 20px 0 0; padding: 0; max-width: 600px;
+  display: grid; gap: 6px; position: relative; z-index: 1;
+}
+.hl {
+  --hc: var(--flower);
+  display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 6px 12px 6px 6px;
+  border-radius: 14px; background: var(--bg); border: 1px solid var(--border);
+}
+.hl-task { --hc: var(--flower); }
+.hl-event { --hc: var(--leaf); }
+.hl-holiday, .hl-cuti { --hc: color-mix(in oklab, var(--leaf) 50%, #3E8E95); }
+.hl-home { --hc: var(--sun); }
+.hl-renew { --hc: color-mix(in oklab, var(--flower) 35%, #7A6BA8); }
+.hl-budget { --hc: var(--danger); }
+.hl-backup { --hc: color-mix(in oklab, var(--text-muted) 75%, var(--leaf)); }
+/* the type's colour lives in a solid tile at the start of the row */
+.hl-icon { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--hc); color: var(--surface); }
+.hl-icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+/* tasks: tick box at the far right */
+.hl-check { position: relative; flex: none; display: grid; place-items: center; width: 34px; height: 34px; margin: -4px -6px -4px -2px; cursor: pointer; }
+.hl-check input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+/* tick boxes and dates in the text colour: calm, not alarming */
+.hl-box { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; border: 2px solid color-mix(in oklab, var(--text) 78%, var(--surface)); background: var(--surface); color: transparent; }
+.hl-box svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.hl-check input:checked + .hl-box { background: var(--text); border-color: var(--text); color: var(--surface); }
+.hl-check input:focus-visible + .hl-box { outline: 2px solid var(--text); outline-offset: 2px; }
+.hl-main { flex: 1; min-width: 0; display: grid; color: inherit; text-decoration: none; line-height: 1.3; }
+.hl-type { font-size: .68rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: color-mix(in oklab, var(--hc) 70%, var(--text)); }
+.hl-title { font-size: .95rem; font-weight: 600; overflow-wrap: anywhere; }
+.hl-main:hover .hl-title { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in oklab, var(--hc) 60%, transparent); }
+.hl-meta { flex: none; max-width: 42%; font-size: .8rem; font-weight: 600; color: var(--text); text-align: right; }
+.hl.is-overdue .hl-meta { font-weight: 800; }
+.hl.is-done .hl-title { text-decoration: line-through; color: var(--text-muted); }
+.hl-more { margin-top: 2px; }
+.hl-more .btn { min-height: 30px; padding: 2px 6px; font-size: .86rem; }
+@media (max-width: 640px) {
+  .hero { margin: 20px 0 20px; padding: 22px 16px 16px; }
+  .hero .lede { font-size: .95rem; margin-top: 6px; }
+  .highlights { margin-top: 14px; }
+  .hl { min-height: 44px; gap: 9px; padding-right: 10px; }
+  .hl-title { font-size: .92rem; }
+  /* the sprig moves up beside the greeting, out of the rows' way */
+  body.has-highlights .sprig { top: -6px; bottom: auto; right: -14px; width: 132px; }
+}
+
+/* ---------- Hub: search everything ---------- */
+/* quick capture into the inbox, under the highlights */
+.quick-add { display: flex; align-items: center; gap: 8px; max-width: 600px; margin: 14px 0 0; position: relative; z-index: 1; }
+.quick-add-box { flex: 1; min-width: 0; padding: 4px 14px; box-shadow: none; }
+.quick-add-box .inline-input { font-size: 1rem; }
+
+.hub-search { margin: -8px 0 28px; }
+@media (min-width: 640px) { .hub-search { margin: -14px 0 36px; } }
+.hub-searchbox .sr-clear { display: none; flex: none; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text-muted); cursor: pointer; }
+.hub-searchbox .sr-clear svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.hub-search.has-query .sr-clear { display: grid; place-items: center; }
+.sr-results { margin-top: 10px; padding: 8px 14px; border-radius: var(--radius-lg); background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow); }
+.sr-group + .sr-group { border-top: 1px solid var(--border); }
+.sr-group h3 { display: flex; align-items: center; gap: 8px; margin: 10px 0 4px; font-size: .78rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--accent-deep); }
+.sr-group h3 span { font-weight: 700; color: var(--text-muted); }
+.sr-group ul { list-style: none; margin: 0 0 6px; padding: 0; }
+.sr-group a { display: grid; gap: 1px; padding: 8px 6px; border-radius: var(--radius-sm); color: var(--text); text-decoration: none; }
+.sr-group a:hover, .sr-group a:focus-visible { background: color-mix(in oklab, var(--accent) 10%, var(--surface)); }
+.sr-title { font-weight: 700; overflow-wrap: anywhere; }
+.sr-sub { font-size: .82rem; color: var(--text-muted); overflow-wrap: anywhere; }
+.sr-more { margin: 0 0 8px 6px; font-size: .86rem; }
+.sr-empty { margin: 8px 0; color: var(--text-muted); }
+
+
+/* ==========================================================
+   Themes. Rose is the default above; these change fonts,
+   shapes, depth and decoration. Colours come from the theme's
+   palettes (assets/js/theme-boot.js), and the small marks
+   (blossom, brand) are swapped there too.
+   ========================================================== */
+
+/* ---------- Slate: modern, crisp, one bright accent ---------- */
+:root[data-style="slate"] {
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-body: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --display-weight: 750;
+  --display-var: normal;
+  --radius-lg: 16px;
+  --radius: 14px;
+  --radius-sm: 10px;
+  --btn-radius: 10px;
+  --glow-amount: 0%;
+  --surface-lift: 100%;
+  --soft-amount: 12%;
+  --shadow: 0 1px 2px rgb(15 20 30 / .05), 0 1px 1px rgb(15 20 30 / .03);
+  --shadow-hover: 0 2px 6px rgb(15 20 30 / .08), 0 8px 24px -12px rgb(15 20 30 / .18);
+}
+:root[data-style="slate"][data-theme="dark"] { --surface-lift: 6%; --soft-amount: 22%; --shadow: none; }
+@media (prefers-color-scheme: dark) {
+  :root[data-style="slate"]:not([data-theme="light"]) { --surface-lift: 6%; --soft-amount: 22%; --shadow: none; }
+}
+:root[data-style="slate"] :is(h1, h2, h3, .brand-name, .hero h1) { letter-spacing: -.025em; }
+
+/* ---------- Paper (id "beacon"): warm paper, Atkinson text, calm serif titles ---------- */
+:root[data-style="beacon"] {
+  --font-display: "Newsreader", Georgia, "Times New Roman", serif;
+  --font-body: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --display-weight: 600;
+  --display-var: normal;
+  --radius-lg: 14px;
+  --radius: 12px;
+  --radius-sm: 9px;
+  --btn-radius: 10px;
+  --glow-amount: 0%;
+  --surface-lift: 45%;
+  --soft-amount: 14%;
+  --shadow: 0 1px 2px rgb(40 30 20 / .04);
+  --shadow-hover: 0 2px 10px -4px rgb(40 30 20 / .12);
+}
+:root[data-style="beacon"][data-theme="dark"] { --surface-lift: 5%; --soft-amount: 20%; --shadow: none; }
+@media (prefers-color-scheme: dark) {
+  :root[data-style="beacon"]:not([data-theme="light"]) { --surface-lift: 5%; --soft-amount: 20%; --shadow: none; }
+}
+:root[data-style="beacon"] body { line-height: 1.6; }
+:root[data-style="beacon"] :is(.btn, .tabs a, .choice-chips button, .eyebrow) { font-weight: 600; }
+:root[data-style="beacon"] .hero h1 { letter-spacing: -.015em; }
+
+/* The accent is used sparingly, like ink on paper: links, ticks and focus
+   keep it; tabs, dates, marks, buttons and tints go neutral. */
+:root[data-style="beacon"], :root[data-style="beacon"][data-theme] {
+  --neutral-soft: color-mix(in oklab, var(--text) 7%, var(--surface));
+  --flower-soft: var(--neutral-soft);
+  --flower-deep: color-mix(in oklab, var(--flower) 30%, var(--text));
+  --leaf-soft: color-mix(in oklab, var(--leaf) 10%, var(--surface));
+  --sun-soft: color-mix(in oklab, var(--sun) 12%, var(--surface));
+  --button-bg: var(--text);
+  --button-text: var(--bg);
+}
+:root[data-style="beacon"] :is(.tone-flower, .tone-leaf, .tone-sun) {
+  --accent: color-mix(in oklab, var(--text-muted) 70%, var(--bg));
+  --accent-deep: var(--text);
+  --accent-soft: var(--neutral-soft);
+}
+:root[data-style="beacon"] .eyebrow { color: var(--text-muted); }
+:root[data-style="beacon"] .panel-head h2::before { background: color-mix(in oklab, var(--text-muted) 60%, var(--bg)); }
+:root[data-style="beacon"] :is(.footer-blossom, .gate-blossom, .group-head svg) { color: color-mix(in oklab, var(--text-muted) 70%, var(--bg)); }
+:root[data-style="beacon"] .avatar-initial { color: var(--text); }
+/* tick boxes: soft grey until ticked, then the accent (like Lumen) */
+:root[data-style="beacon"] .tick-box { border: 1.5px solid color-mix(in oklab, var(--text) 14%, transparent); background: var(--neutral-soft); }
+:root[data-style="beacon"] .tick input:checked + .tick-box { background: var(--flower); border-color: var(--flower); color: var(--surface); }
+:root[data-style="beacon"] .tick input:focus-visible + .tick-box { outline-color: var(--flower); }
+/* hub rows: the faintest tint of each type's colour */
+:root[data-style="beacon"] .hl-icon { background: color-mix(in oklab, var(--hc) 9%, var(--surface)); color: color-mix(in oklab, var(--hc) 60%, var(--text)); }
+:root[data-style="beacon"] .hl-type { font-weight: 700; color: color-mix(in oklab, var(--hc) 45%, var(--text-muted)); }
+
+/* ---------- Dawn: sunrise over hills, bold friendly type ---------- */
+:root[data-style="dawn"] {
+  --font-display: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --display-weight: 700;
+  --display-var: normal;
+  --radius-lg: 24px;
+  --radius: 18px;
+  --radius-sm: 12px;
+  --btn-radius: 999px;
+  --glow-amount: 34%;
+}
+:root[data-style="dawn"][data-theme="dark"] { --glow-amount: 20%; }
+@media (prefers-color-scheme: dark) { :root[data-style="dawn"]:not([data-theme="light"]) { --glow-amount: 20%; } }
+:root[data-style="dawn"] :is(h1, h2, h3, .brand-name) { letter-spacing: -.02em; }
+:root[data-style="dawn"] .hero h1 { letter-spacing: -.035em; font-size: clamp(2.2rem, 7vw, 3.4rem); }
+:root[data-style="dawn"] .eyebrow { color: var(--sun-deep); }
+/* a warm sunrise glow along the top of the page, not just the corner */
+:root[data-style="dawn"] body::before {
+  background:
+    radial-gradient(ellipse 90% 45% at 70% 0%, var(--glow-3), transparent 70%),
+    radial-gradient(ellipse 60% 50% at 100% 0%, var(--glow-1), transparent 70%),
+    radial-gradient(ellipse 70% 50% at 0% 100%, var(--glow-2), transparent 70%);
+}
+:root[data-style="dawn"] .card-icon { border-radius: 14px; }
+:root[data-style="dawn"] .theme-aa { letter-spacing: -.04em; }
+
+/* the hub's illustration: the sun rising behind three hills */
+.horizon { display: none; }
+:root[data-style="dawn"] .horizon {
+  display: block; position: absolute; right: 0; bottom: 0; width: 340px; height: auto; pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 38%);
+          mask-image: linear-gradient(90deg, transparent, #000 38%);
+}
+.horizon .sun { fill: var(--sun); }
+.horizon .sun-halo { fill: color-mix(in oklab, var(--sun) 22%, var(--surface)); }
+.horizon .rays { fill: none; stroke: var(--sun); stroke-width: 3; stroke-linecap: round; opacity: .75; }
+.horizon .hill.far { fill: color-mix(in oklab, var(--leaf) 30%, var(--surface)); }
+.horizon .hill.mid { fill: color-mix(in oklab, var(--leaf) 62%, var(--surface)); }
+.horizon .hill.near { fill: color-mix(in oklab, var(--leaf) 80%, var(--text)); }
+.horizon .bird { fill: none; stroke: color-mix(in oklab, var(--text) 55%, var(--surface)); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* rows of highlights: the hills sit lower and quieter behind them */
+@media (min-width: 900px) { :root[data-style="dawn"] .horizon { width: 380px; } }
+/* phones: a smaller landscape in the card's bottom corner, under the rows */
+@media (max-width: 640px) {
+  :root[data-style="dawn"] .hero { padding-bottom: 58px; }
+  :root[data-style="dawn"] .horizon { width: 56%; }
+}
+
+/* Paper's illustration: abstract ink, a brush circle over faint contour
+   lines, large and quiet enough to sit behind the greeting */
+.inkwork { display: none; }
+:root[data-style="beacon"] .inkwork {
+  display: block; position: absolute; right: -70px; top: 50%; width: 640px; height: auto; transform: translateY(-50%);
+  overflow: visible; pointer-events: none;   /* the outer contours run on to the card's edge (it fades out leftwards by itself) */
+}
+.inkwork .contours { fill: none; stroke: color-mix(in oklab, var(--text) 16%, var(--surface)); stroke-width: 1.1; }
+.inkwork .enso { fill: color-mix(in oklab, var(--text) 72%, var(--surface)); opacity: .78; }
+.inkwork .streaks { fill: none; stroke: color-mix(in oklab, var(--text) 72%, var(--surface)); stroke-width: 1.4; stroke-linecap: round; opacity: .55; }
+.inkwork .seal { fill: var(--flower); opacity: .85; }
+@media (max-width: 640px) {
+  :root[data-style="beacon"] .inkwork { width: 520px; right: -190px; top: 46%; opacity: .8; }
+}
+
+/* ---------- shared by the non-Rose themes ---------- */
+:root:not([data-style="rose"]) .sprig { display: none; }
+:root:not([data-style="rose"], [data-style="dawn"]) .card:hover { transform: none; }
+
+/* ==========================================================
+   Tab bars: frosted glass, and they stay put under the top bar
+   ========================================================== */
+:root .tabs {
+  background: color-mix(in oklab, var(--surface) 60%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  backdrop-filter: blur(16px) saturate(1.4);
+  border: 1px solid color-mix(in oklab, var(--surface) 55%, var(--border));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .55), 0 6px 20px -12px rgb(var(--shadow-color) / .35);
+}
+:root[data-theme="dark"] .tabs { box-shadow: inset 0 1px 0 rgb(255 255 255 / .06), 0 6px 20px -12px rgb(0 0 0 / .6); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .tabs { box-shadow: inset 0 1px 0 rgb(255 255 255 / .06), 0 6px 20px -12px rgb(0 0 0 / .6); }
+}
+/* a little below the top bar (64px phone, 72px wider), with a small gap */
+.toolbar:has(> .tabs) { position: sticky; top: 72px; z-index: 25; }
+@media (min-width: 640px) { .toolbar:has(> .tabs) { top: 82px; } }
+.toolbar:has(> .tabs) > .icon-btn:not(.add-btn) {
+  background: color-mix(in oklab, var(--surface) 60%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  backdrop-filter: blur(16px) saturate(1.4);
+}
+/* Wider screens: the tab bar sits in the middle, its buttons beside it */
+@media (min-width: 721px) { .toolbar:has(> .tabs) { justify-content: center; } }
+
+/* Phones: the tab bar runs full width along the bottom, in reach of a thumb. The page's own buttons (add, settings)
+   stay at the top right. */
+@media (max-width: 720px) {
+  .toolbar:has(> .tabs) { position: static; margin: 0; }
+  /* the add button floats above the tab bar, at the right */
+  .toolbar > .add-btn {
+    position: fixed; z-index: 41; right: 16px; bottom: calc(82px + env(safe-area-inset-bottom));
+    width: 54px; height: 54px; box-shadow: 0 10px 24px -8px rgb(var(--shadow-color) / .5);
+  }
+  .toolbar > .add-btn svg { width: 24px; height: 24px; }
+  .toolbar > .tabs {
+    position: fixed; z-index: 40; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom));
+    padding: 5px; border-radius: 22px; gap: 0;
+    background: color-mix(in oklab, var(--surface) 78%, transparent);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .5), 0 10px 30px -10px rgb(var(--shadow-color) / .45);
+  }
+  /* icons only: each tab is a big, evenly spaced target (the name is read out, and shown on hover) */
+  .toolbar > .tabs a { min-height: 48px; border-radius: 17px; }
+  .toolbar > .tabs a svg { width: 23px; height: 23px; }
+  body:has(.toolbar > .tabs) .page { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  .toolbar:has(> .tabs) + * { margin-top: 18px; }
+  body:has(.toolbar > .add-btn) .page { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
+  .topbar-actions > .is-moved svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+  body:has(.toolbar > .tabs) .toast, body:has(.toolbar > .tabs) .toast[popover] { bottom: calc(90px + env(safe-area-inset-bottom)); }
+}
+
+/* Phones: fewer round buttons in the top bar. Light/dark is in Appearance
+   (and the command palette). */
+@media (max-width: 560px) {
+  #theme-toggle { display: none; }
+}
+
+/* An entry you jumped to from search or the hub glows for a moment */
+.is-found { animation: ras-found 2.6s ease-out; border-radius: var(--radius-sm); }
+@keyframes ras-found {
+  0%, 35% { background-color: color-mix(in oklab, var(--flower) 14%, transparent); box-shadow: 0 0 0 2px color-mix(in oklab, var(--flower) 55%, transparent); }
+  100% { background-color: transparent; box-shadow: 0 0 0 2px transparent; }
+}
+@media (prefers-reduced-motion: reduce) { .is-found { animation-duration: 3.2s; } }

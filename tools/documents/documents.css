@@ -1,0 +1,78 @@
+/* Document toolkit */
+
+.d-intro { margin: -2px 0 12px; color: var(--text-muted); font-size: .92rem; }
+
+.d-files { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.d-file { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: var(--radius-sm); background: var(--bg); border: 1px solid var(--border); }
+.d-thumb { display: grid; place-items: center; width: 44px; height: 56px; flex: none; overflow: hidden; border-radius: 6px; background: var(--surface); border: 1px solid var(--border); color: var(--text-muted); }
+.d-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.d-thumb svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.d-file-main { flex: 1; min-width: 0; display: grid; }
+.d-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.d-meta { font-size: .82rem; color: var(--text-muted); }
+.d-file-actions { display: flex; gap: 4px; flex: none; }
+.d-file-actions .icon-btn { width: 34px; height: 34px; }
+.d-file-actions .icon-btn[disabled] { opacity: .35; cursor: default; }
+.d-file-actions svg, .d-pagebar svg, .d-text svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.d-options { margin-top: 10px; }
+.d-go { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.d-progress { display: grid; gap: 8px; margin-top: 14px; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--bg); font-size: .9rem; }
+.d-progress .spinner { color: var(--flower); }
+.d-bar { height: 6px; border-radius: 999px; background: color-mix(in oklab, var(--flower) 14%, var(--surface)); overflow: hidden; }
+.d-bar i { display: block; height: 100%; border-radius: 999px; background: var(--flower); transition: width .2s; }
+.d-summary { margin: 14px 0 0; font-size: 1.05rem; }
+[data-out] .form-error { margin-top: 14px; }
+
+.d-pagebar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 14px 0 10px; }
+.d-pagebar-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.d-pages { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+.d-page { display: grid; gap: 4px; width: 100%; padding: 6px; border-radius: var(--radius-sm); border: 2px solid transparent; background: var(--bg); color: var(--text); font: inherit; cursor: pointer; }
+.d-page.is-sel { border-color: var(--flower); background: var(--flower-soft); }
+.d-page-img { display: grid; place-items: center; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 4px; background: var(--surface); }
+.d-page-img img { max-width: 100%; max-height: 100%; box-shadow: 0 1px 4px rgb(0 0 0 / .15); transition: transform .2s; }
+.d-page-n { font-size: .8rem; font-weight: 700; text-align: center; }
+.d-page-n small { font-weight: 600; color: var(--text-muted); }
+
+.d-text { margin-top: 14px; }
+.d-text-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.d-textarea { font-size: .92rem; line-height: 1.5; resize: vertical; min-height: 200px; }
+
+/* hide private details */
+.d-find { display: flex; gap: 8px; margin: 14px 0 8px; }
+.d-find .searchbox { flex: 1; min-width: 0; padding: 4px 14px; }
+.d-find .searchbox svg { width: 18px; height: 18px; }
+.d-presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.d-presets .btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.d-redact { display: grid; gap: 14px; margin-top: 8px; }
+.d-rpage { position: relative; margin: 0; border-radius: 6px; overflow: hidden; box-shadow: 0 1px 6px rgb(0 0 0 / .15); background: #fff; touch-action: pinch-zoom; user-select: none; -webkit-user-select: none; cursor: crosshair; }
+.d-rpage img { display: block; width: 100%; height: auto; pointer-events: none; -webkit-touch-callout: none; }
+.d-boxes { position: absolute; inset: 0; }
+.d-box { position: absolute; padding: 0; border: 0; border-radius: 2px; background: #111; cursor: pointer; }
+.d-box:hover { outline: 2px solid var(--flower); }
+.d-box.is-drawing { background: rgb(17 17 17 / .6); outline: 2px dashed var(--flower); pointer-events: none; }
+.d-rpage figcaption { position: absolute; left: 8px; bottom: 8px; padding: 2px 8px; border-radius: 999px; background: rgb(0 0 0 / .55); color: #fff; font-size: .74rem; font-weight: 700; pointer-events: none; }
+
+/* watermark */
+.d-wm-form { display: grid; gap: 10px; margin-top: 14px; }
+.d-wm-form textarea { resize: vertical; }
+.d-wm-opts { align-items: end; }
+.d-range { width: 100%; accent-color: var(--flower); }
+.d-wm-preview { margin-top: 14px; display: grid; place-items: center; padding: 10px; border-radius: var(--radius-sm); background: var(--bg); }
+.d-wm-preview canvas { max-width: 100%; max-height: 60vh; height: auto; box-shadow: 0 1px 6px rgb(0 0 0 / .15); }
+
+/* fit size */
+.d-fit-mode { margin-bottom: 12px; }
+.d-limits { --cc: var(--flower); --cc-deep: var(--flower-deep); align-items: center; }
+.d-custom { display: inline-flex; align-items: center; gap: 6px; font-size: .86rem; font-weight: 700; }
+.d-custom .input { width: 84px; min-height: 34px; padding: 4px 8px; }
+.d-fit-mode + * .dropzone, .panel > div > .dropzone { margin-top: 12px; }
+.d-notes { margin: 14px 0 0; padding-left: 1.2em; font-size: .9rem; color: var(--text-muted); }
+.d-crop { display: grid; justify-items: center; gap: 12px; margin-top: 14px; }
+.d-crop-frame { padding: 10px; border-radius: var(--radius-sm); background: var(--bg); }
+.d-crop-frame canvas { display: block; touch-action: none; cursor: grab; box-shadow: 0 1px 6px rgb(0 0 0 / .2); }
+.d-zoom { display: flex; align-items: center; gap: 10px; width: min(320px, 100%); font-weight: 700; font-size: .9rem; }
+.d-crop .d-go { justify-self: stretch; }
+.d-step { margin: 20px 0 8px; font-size: .8rem; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--text-muted); }
+[data-work] .d-wm-form { margin-top: 8px; }
+[data-work] .d-redact { margin-top: 18px; }
