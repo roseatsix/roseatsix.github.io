@@ -921,7 +921,11 @@ a.card:hover {
 @media (max-width: 360px) {
   .crumb-sep { display: none; }
   .crumbs { gap: 8px; }
-  .toolbar > .tabs .tab-label { font-size: .6rem; letter-spacing: -.01em; }
+  /* (after the phone tab bar rules below in weight, so these win) */
+  body .toolbar > .tabs { padding: 4px 3px; }
+  /* a longer name ("Compress") may take a little room from shorter ones */
+  body .toolbar > .tabs a { min-width: min-content; }
+  body .toolbar > .tabs .tab-label { font-size: .6rem; letter-spacing: -.02em; max-width: none; }
 }
 
 .btn-sm { min-height: 32px; padding: 4px 12px; font-size: .82rem; }
