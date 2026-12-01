@@ -3,7 +3,7 @@
 import { mountHeader } from '../../assets/js/ui/header.js';
 import * as S from '../../assets/js/core/session.js';
 import { openStore } from '../../assets/js/core/store.js';
-import { openDialog, esc, toast, busy, copyText, reveal } from '../../assets/js/ui/dom.js';
+import { openDialog, esc, toast, busy, copyText, reveal, localChoice } from '../../assets/js/ui/dom.js';
 import { openBackupDialog } from '../../assets/js/ui/backup.js';
 import * as M from './model.js';
 import * as J from '../journal/model.js';
@@ -51,7 +51,7 @@ function onRoute() {
 function gate(st) {
   const copy = {
     signedOut: ['Your splits are private', 'Sign in with Google to start. Everything is encrypted on your device before it syncs.', 'Sign in'],
-    unconfigured: ["Sync isn't set up", 'Sign-in needs to be connected first.', null],
+    unconfigured: ['Use it on this device', "Sign-in isn't connected on this copy of the site, but your data can stay on this device.", null],
     needsSetup: ['Set up your vault', 'Choose a passphrase to encrypt your data.', 'Set up vault'],
     locked: ['Unlock your splits', 'Enter your passphrase to open them on this device.', 'Unlock'],
     denied: ["Can't open your data", 'The database refused access for this account.', null],
@@ -59,7 +59,7 @@ function gate(st) {
   }[st.status];
   if (!copy) return '<div class="gate"><span class="spinner" aria-hidden="true"></span><p>Opening…</p></div>';
   return `<div class="gate"><svg class="gate-blossom" aria-hidden="true"><use href="#blossom"/></svg><h1>${esc(copy[0])}</h1><p>${esc(copy[1])}</p>
-    ${copy[2] ? `<button class="btn btn-primary" type="button" data-act="gate">${esc(copy[2])}</button>` : ''}</div>`;
+    ${copy[2] ? `<button class="btn btn-primary" type="button" data-act="gate">${esc(copy[2])}</button>` : ''}${localChoice(st)}</div>`;
 }
 
 function render() {

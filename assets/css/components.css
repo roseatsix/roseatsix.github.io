@@ -66,6 +66,8 @@
 }
 .gate h1 { margin: 6px 0 0; font-family: var(--font-display); font-variation-settings: var(--display-var); font-weight: var(--display-weight); font-size: 1.6rem; }
 .gate p { margin: 4px 0 16px; color: var(--text-muted); }
+.gate [data-local-start] { margin-top: 8px; }
+.gate p.gate-note { margin: 10px 0 0; max-width: 34ch; font-size: .85rem; }
 .gate-blossom { width: 40px; height: 40px; color: var(--flower); }
 .gate .spinner { width: 24px; height: 24px; color: var(--flower); }
 .view-title { min-width: 0; text-align: center; }
